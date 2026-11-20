@@ -6,6 +6,8 @@ import Footer from '@/components/Footer';
 import Link from 'next/link';
 import { Shield, Star, Car, Home as HomeIcon, CheckCircle2, Sparkles } from 'lucide-react';
 import Image from 'next/image';
+import { JsonLd, breadcrumbJsonLd, localServiceJsonLd } from '@/lib/seo';
+import { getCatalog } from '@/lib/server/catalog';
 
 interface LocationPageProps {
   params: Promise<{
@@ -37,11 +39,18 @@ export async function generateMetadata({ params }: LocationPageProps): Promise<M
 
   const title = `Mobile Auto Detailing in ${location.cityName}, ${location.stateName} | Esmerald Apex`;
   const description = `Top-rated mobile car detailing, hand wash, and ceramic coating services in ${location.cityName}, ${location.stateName}. We bring our fully equipped van directly to your home or office. Book today!`;
-  const url = `https://esmeraldseattledetail.com/locations/${location.state}/${location.city}`;
+  const url = `/locations/${location.state}/${location.city}`;
 
   return {
-    title,
+    title: { absolute: title },
     description,
+    keywords: [
+      `mobile car detailing ${location.cityName}`,
+      `car detailing ${location.cityName} ${location.state.toUpperCase()}`,
+      `mobile auto detailing near ${location.cityName}`,
+      `car wash at home ${location.cityName}`,
+      `interior car cleaning ${location.cityName}`,
+    ],
     alternates: {
       canonical: url,
     },
@@ -49,10 +58,11 @@ export async function generateMetadata({ params }: LocationPageProps): Promise<M
       title,
       description,
       url,
-      siteName: 'Esmerald Mobile Detailing',
+      siteName: 'Esmerald Apex Mobile Detailing',
       locale: 'en_US',
       type: 'website',
     },
+    twitter: { card: 'summary_large_image', title, description },
   };
 }
 
@@ -66,8 +76,20 @@ export default async function LocationPage({ params }: LocationPageProps) {
     notFound();
   }
 
+  const catalog = await getCatalog();
+  const path = `/locations/${location.state}/${location.city}`;
+
   return (
     <main style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+      <JsonLd
+        data={[
+          localServiceJsonLd(location.cityName, location.stateName, path, catalog),
+          breadcrumbJsonLd([
+            { name: 'Home', path: '/' },
+            { name: `${location.cityName}, ${location.state.toUpperCase()}`, path },
+          ]),
+        ]}
+      />
       <Header />
       
       {/* Hero Section */}

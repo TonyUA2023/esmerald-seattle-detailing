@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Phone, Mail, MapPin } from 'lucide-react';
 import styles from './Footer.module.css';
+import { SOCIAL_LINKS } from '@/lib/site';
 
 interface FooterProps {
   onOpenBooking?: () => void;
@@ -64,6 +65,23 @@ export default function Footer({ onOpenBooking }: FooterProps) {
               <span>Seattle, WA &amp; Eastside</span>
             </div>
           </div>
+          {SOCIAL_LINKS.length > 0 && (
+            <nav aria-label="Social media" style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginTop: '1rem' }}>
+              {SOCIAL_LINKS.map((social) => (
+                <a
+                  key={social.name}
+                  href={social.url}
+                  target="_blank"
+                  rel="noopener noreferrer me"
+                  className={styles.footerContactItem}
+                  aria-label={`Esmerald Apex on ${social.name}`}
+                  style={{ border: '1px solid rgba(255,255,255,0.15)', borderRadius: 999, padding: '0.35rem 0.85rem' }}
+                >
+                  {social.name}
+                </a>
+              ))}
+            </nav>
+          )}
         </div>
 
         {/* Services col */}

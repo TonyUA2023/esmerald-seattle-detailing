@@ -1,0 +1,62 @@
+.page {
+  min-height: 100vh;
+  background: linear-gradient(160deg, #0A1428 0%, #0f2238 55%, #0A1428 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 16px;
+}
+.card {
+  width: 100%;
+  max-width: 560px;
+  background: #fff;
+  border-radius: var(--radius-lg);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+.header {
+  padding: 28px 28px 20px;
+  text-align: center;
+  border-bottom: 1px solid var(--color-border);
+}
+.brand {
+  font-family: var(--font-title);
+  font-weight: 800;
+  font-size: 1.25rem;
+  color: var(--color-dark);
+}
+.brand span { color: var(--color-accent); }
+.body { padding: 24px 28px 28px; }
+.title { font-size: 1.5rem; margin-bottom: 8px; }
+.lead { color: var(--color-text-muted); margin-bottom: 20px; }
+.summary { width: 100%; border-collapse: collapse; margin-bottom: 24px; font-size: 0.95rem; }
+.summary td { padding: 8px 0; border-bottom: 1px solid var(--color-border); vertical-align: top; }
+.summary td:first-child { color: var(--color-text-muted); width: 42%; padding-right: 12px; }
+.summary td:last-child { font-weight: 600; }
+.total { color: var(--color-accent-hover); font-size: 1.1rem; }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 14px 24px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: #fff;
+  font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background 0.2s;
+  text-align: center;
+}
+.btn:hover { background: var(--color-accent-hover); }
+.btn:disabled { opacity: 0.6; cursor: wait; }
+.btnSecondary { composes: btn; background: var(--color-dark); margin-top: 12px; }
+.btnSecondary:hover { background: #1a2a44; }
+.status { padding: 14px 16px; border-radius: var(--radius-sm); margin-bottom: 20px; font-weight: 500; }
+.success { background: var(--color-accent-light); color: #047857; }
+.warning { background: #FEF3C7; color: #92400E; }
+.error { background: #FEE2E2; color: #991B1B; }
+.small { font-size: 0.85rem; color: var(--color-text-muted); margin-top: 16px; text-align: center; }

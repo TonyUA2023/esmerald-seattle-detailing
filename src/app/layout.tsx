@@ -1,39 +1,87 @@
 import type { Metadata, Viewport } from "next";
 import { Montserrat, Inter } from "next/font/google";
 import "./globals.css";
-import ChatWidget from "@/components/ChatWidget";
+import PublicWidgets from "@/components/PublicWidgets";
 import Script from "next/script";
+import { BUSINESS, SITE_URL, TWITTER_HANDLE } from "@/lib/site";
 
 const montserrat = Montserrat({
   subsets: ["latin"],
   variable: "--font-title",
   weight: ["300", "400", "500", "600", "700", "800", "900"],
+  display: "swap",
 });
 
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-body",
   weight: ["300", "400", "500", "600", "700"],
+  display: "swap",
 });
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
+  // No maximumScale: blocking zoom hurts accessibility and Lighthouse/SEO scores.
   viewportFit: "cover",
+  themeColor: "#0A1428",
+};
+
+const verification: Metadata["verification"] = {
+  ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION } : {}),
+  ...(process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION ? { other: { "msvalidate.01": process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION } } : {}),
 };
 
 export const metadata: Metadata = {
-  title: "Mobile Detailing Seattle - Book Your Free Quote",
-  description: "Top-rated mobile auto detailing near you in Seattle, Bellevue, Redmond, and Kirkland. We restore your vehicle's shine at your home or office.",
-  openGraph: {
-    title: "Mobile Detailing Seattle - Book Your Free Quote",
-    description: "Top-rated mobile auto detailing near you in Seattle. We restore your vehicle's shine at your home or office.",
-    url: "https://esmeraldseattledetail.com",
-    siteName: "Esmeral Mobile Detailing",
-    locale: "en_US",
-    type: "website",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "Mobile Car Detailing Seattle & Bellevue | Esmerald Apex",
+    template: "%s | Esmerald Apex Mobile Detailing",
   },
+  description: BUSINESS.description,
+  applicationName: BUSINESS.name,
+  keywords: [
+    "mobile car detailing Seattle",
+    "mobile auto detailing near me",
+    "car detailing Bellevue",
+    "mobile detailing Redmond",
+    "car detailing Kirkland",
+    "interior car cleaning Seattle",
+    "car wash at home Seattle",
+    "paint decontamination clay bar",
+    "ceramic coating Seattle",
+    "pet hair removal car",
+  ],
+  authors: [{ name: BUSINESS.name, url: SITE_URL }],
+  creator: BUSINESS.name,
+  publisher: BUSINESS.name,
+  category: "Automotive",
+  formatDetection: { telephone: true, email: true, address: false },
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    url: "/",
+    siteName: BUSINESS.name,
+    title: "Mobile Car Detailing in Seattle — We Come to You | Esmerald Apex",
+    description: BUSINESS.description,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Mobile Car Detailing in Seattle — We Come to You",
+    description: BUSINESS.description,
+    ...(TWITTER_HANDLE ? { site: TWITTER_HANDLE, creator: TWITTER_HANDLE } : {}),
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 },
+  },
+  icons: {
+    icon: [{ url: "/favicon.ico" }, { url: "/logo/logo.png", type: "image/png" }],
+    apple: [{ url: "/logo/logo.png" }],
+  },
+  verification,
+  ...(process.env.NEXT_PUBLIC_FACEBOOK_APP_ID ? { facebook: { appId: process.env.NEXT_PUBLIC_FACEBOOK_APP_ID } } : {}),
 };
 
 export default function RootLayout({
@@ -41,38 +89,8 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // Schema markup injection
-  const schemaMarkup = {
-    "@context": "https://schema.org",
-    "@type": "AutoWash",
-    "name": "Esmeral Mobile Detailing",
-    "image": "https://esmeraldseattledetail.com/logo.png",
-    "@id": "",
-    "url": "https://esmeraldseattledetail.com",
-    "telephone": "",
-    "address": {
-      "@type": "PostalAddress",
-      "addressLocality": "Seattle",
-      "addressRegion": "WA",
-      "addressCountry": "US"
-    },
-    "geo": {
-      "@type": "GeoCoordinates",
-      "latitude": 47.6062,
-      "longitude": -122.3321
-    },
-    "areaServed": ["Seattle", "Bellevue", "Redmond", "Kirkland"],
-    "priceRange": "$$"
-  };
-
   return (
     <html lang="en">
-      <head>
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaMarkup) }}
-        />
-      </head>
       <body className={`${montserrat.variable} ${inter.variable}`}>
         <Script
           src="https://www.googletagmanager.com/gtag/js?id=G-25270XMLSR"
@@ -110,7 +128,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
           />
         </noscript>
         {children}
-        <ChatWidget />
+        <PublicWidgets />
       </body>
     </html>
   );

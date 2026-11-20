@@ -1,32 +1,40 @@
-import { MetadataRoute } from 'next';
+import type { MetadataRoute } from 'next';
 import { locations } from '@/data/locations';
+import { SITE_URL } from '@/lib/site';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://esmeraldseattledetail.com';
+  const now = new Date();
 
-  // Páginas estáticas principales
   const staticRoutes: MetadataRoute.Sitemap = [
     {
-      url: `${baseUrl}`,
-      lastModified: new Date(),
+      url: SITE_URL,
+      lastModified: now,
       changeFrequency: 'weekly',
       priority: 1.0,
+      images: [`${SITE_URL}/hero_bg_new.png`, `${SITE_URL}/esmerald_van.png`],
     },
-    // Añadir más páginas estáticas si existen, ej: /gallery, /services
-    // {
-    //   url: `${baseUrl}/gallery`,
-    //   lastModified: new Date(),
-    //   changeFrequency: 'monthly',
-    //   priority: 0.8,
-    // }
+    {
+      url: `${SITE_URL}/services`,
+      lastModified: now,
+      changeFrequency: 'weekly',
+      priority: 0.9,
+      images: [`${SITE_URL}/imagenes/18.png`, `${SITE_URL}/imagenes/31.png`],
+    },
+    {
+      url: `${SITE_URL}/gallery`,
+      lastModified: now,
+      changeFrequency: 'monthly',
+      priority: 0.7,
+      images: [`${SITE_URL}/gallery_1.png`, `${SITE_URL}/gallery_2.png`, `${SITE_URL}/gallery_3.png`],
+    },
   ];
 
-  // Páginas dinámicas de ubicaciones (SEO Local)
+  // Local SEO landing pages
   const locationRoutes: MetadataRoute.Sitemap = locations.map((loc) => ({
-    url: `${baseUrl}/locations/${loc.state}/${loc.city}`,
-    lastModified: new Date(),
+    url: `${SITE_URL}/locations/${loc.state}/${loc.city}`,
+    lastModified: now,
     changeFrequency: 'monthly',
-    priority: 0.9,
+    priority: 0.8,
   }));
 
   return [...staticRoutes, ...locationRoutes];

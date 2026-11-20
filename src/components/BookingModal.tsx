@@ -7,42 +7,31 @@ import {
   X, Check, ChevronLeft, ChevronRight, Calendar as CalendarIcon, 
   Clock, Shield, Info, MapPin, Mail, Phone, User, FileText, Droplets, Sparkles, Car 
 } from 'lucide-react';
-import servicesData from '@/data/services.json';
-import addonsData from '@/data/addons.json';
 import styles from './BookingModal.module.css';
+import { getFallbackCatalog, type Catalog } from '@/lib/catalog-types';
+import { parseSlot, toDateKey } from '@/lib/schedule';
 
 interface BookingModalProps {
   isOpen: boolean;
   onClose: () => void;
   initialServiceId?: string;
-  initialVehicleSize?: 'sedan' | 'midSizeSuv' | 'truckVan';
+  initialVehicleSize?: string;
+  /** Catalog rendered by the server; refreshed from /api/catalog when the modal opens. */
+  catalog?: Catalog;
 }
 
-interface ServicePackage {
-  id: string;
-  name: string;
-  description: string;
-  prices: {
-    sedan: number;
-    midSizeSuv: number;
-    truckVan: number;
-  };
-  duration: string;
-  image?: string;
-}
-
-interface Addon {
-  id: string;
-  name: string;
-  price: number;
-  description: string;
+interface BookingResult {
+  mode: 'verify' | 'manual';
+  code?: string;
+  emailSent?: boolean;
 }
 
 export default function BookingModal({ 
   isOpen, 
   onClose, 
   initialServiceId = '',
-  initialVehicleSize = 'sedan'
+  initialVehicleSize = 'sedan',
+  catalog,
 }: BookingModalProps) {
   const [mounted, setMounted] = useState(false);
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -50,7 +39,14 @@ export default function BookingModal({
   
   // Form State
   const [selectedServiceId, setSelectedServiceId] = useState<string>(initialServiceId);
-  const [selectedVehicleSize, setSelectedVehicleSize] = useState<'sedan' | 'midSizeSuv' | 'truckVan'>(initialVehicleSize);
+  const [selectedVehicleSize, setSelectedVehicleSize] = useState<string>(initialVehicleSize);
+  const [catalogData, setCatalogData] = useState<Catalog>(() => catalog ?? getFallbackCatalog());
+  const [unavailableSlots, setUnavailableSlots] = useState<Set<string>>(new Set());
+  const [closedReason, setClosedReason] = useState<string | null>(null);
+  const [availabilityLoading, setAvailabilityLoading] = useState(false);
+  const [availabilityVersion, setAvailabilityVersion] = useState(0);
+  const [bookingResult, setBookingResult] = useState<BookingResult | null>(null);
+  const [honeypot, setHoneypot] = useState('');
   const [selectedAddons, setSelectedAddons] = useState<string[]>([]);
   
   // Date & Time State
@@ -102,8 +98,42 @@ export default function BookingModal({
       setHasWaterAccess(null);
       setHasPowerAccess(null);
       setErrors({});
+      setBookingResult(null);
     }
   }, [isOpen, initialServiceId, initialVehicleSize]);
+
+  // Load the live catalog (prices managed from the admin panel)
+  useEffect(() => {
+    if (!isOpen) return;
+    const ctrl = new AbortController();
+    fetch('/api/catalog', { signal: ctrl.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: Catalog | null) => {
+        if (data && Array.isArray(data.packages) && data.packages.length > 0) setCatalogData(data);
+      })
+      .catch(() => { /* keep the catalog we already have */ });
+    return () => ctrl.abort();
+  }, [isOpen]);
+
+  // Live availability for the selected day & package
+  const selectedDateKey = selectedDate ? toDateKey(selectedDate) : '';
+  useEffect(() => {
+    if (!isOpen || step !== 2 || !selectedDateKey || !selectedServiceId) return;
+    const ctrl = new AbortController();
+    setAvailabilityLoading(true);
+    fetch(`/api/availability?date=${selectedDateKey}&package=${encodeURIComponent(selectedServiceId)}`, { signal: ctrl.signal, cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { closed: string | null; slots: { time: string; available: boolean }[] } | null) => {
+        if (!data) return;
+        const blocked = new Set(data.slots.filter((sl) => !sl.available).map((sl) => sl.time));
+        setUnavailableSlots(blocked);
+        setClosedReason(data.closed);
+        setSelectedTimeSlot((current) => (current && blocked.has(parseSlot(current) ?? '') ? null : current));
+      })
+      .catch(() => { /* availability is re-checked by the server on submit */ })
+      .finally(() => setAvailabilityLoading(false));
+    return () => ctrl.abort();
+  }, [isOpen, step, selectedDateKey, selectedServiceId, availabilityVersion]);
 
   // Disable background scroll when modal is open
   useEffect(() => {
@@ -120,11 +150,13 @@ export default function BookingModal({
   if (!mounted || !isOpen) return null;
 
   // Retrieve current configurations
-  const services = servicesData as ServicePackage[];
-  const addons = addonsData as Addon[];
+  const services = catalogData.packages.map((p) => ({ ...p, id: p.slug }));
+  const addons = catalogData.addons.map((a) => ({ ...a, id: a.slug }));
+  const vehicleSizes = catalogData.vehicleSizes;
   const currentService = services.find(s => s.id === selectedServiceId) || null;
-  
-  const basePrice = currentService ? currentService.prices[selectedVehicleSize] : 0;
+  const currentSizeName = vehicleSizes.find((z) => z.slug === selectedVehicleSize)?.name ?? selectedVehicleSize;
+
+  const basePrice = currentService ? (currentService.prices[selectedVehicleSize] ?? 0) : 0;
   const selectedAddonsDetails = addons.filter(addon => selectedAddons.includes(addon.id));
   const addonsTotal = selectedAddonsDetails.reduce((sum, addon) => sum + addon.price, 0);
   const subtotal = basePrice + addonsTotal;
@@ -136,8 +168,12 @@ export default function BookingModal({
       setErrors({ step1: 'Please select a detailing package.' });
       return;
     }
-    if (!selectedVehicleSize) {
+    if (!selectedVehicleSize || !vehicleSizes.some((z) => z.slug === selectedVehicleSize)) {
       setErrors({ step1: 'Please select your vehicle size.' });
+      return;
+    }
+    if (currentService && currentService.prices[selectedVehicleSize] === undefined) {
+      setErrors({ step1: 'This package is not available for the selected vehicle size. Please choose another size or package.' });
       return;
     }
     setErrors({});
@@ -168,9 +204,10 @@ export default function BookingModal({
     const step3Errors: { [key: string]: string } = {};
     if (!firstName.trim()) step3Errors.firstName = 'First name is required.';
     if (!lastName.trim()) step3Errors.lastName = 'Last name is required.';
-    if (!email.trim() || !/\S+@\S+\.\S+/.test(email)) step3Errors.email = 'A valid email is required.';
-    if (!phone.trim() || phone.length < 7) step3Errors.phone = 'A valid cell phone number is required.';
-    if (!address.trim()) step3Errors.address = 'Service location address is required.';
+    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) step3Errors.email = 'A valid email is required — we will send your confirmation link there.';
+    const phoneDigits = phone.replace(/\D/g, '');
+    if (phoneDigits.length < 7 || phoneDigits.length > 15) step3Errors.phone = 'A valid cell phone number is required.';
+    if (address.trim().length < 5) step3Errors.address = 'Service location address is required.';
 
     if (Object.keys(step3Errors).length > 0) {
       setErrors(step3Errors);
@@ -187,45 +224,44 @@ export default function BookingModal({
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          firstName,
-          lastName,
-          email,
-          phone,
-          address,
-          notes,
-          packageName: currentService?.name || selectedServiceId,
+          firstName: firstName.trim(),
+          lastName: lastName.trim(),
+          email: email.trim(),
+          phone: phone.trim(),
+          address: address.trim(),
+          notes: notes.trim(),
+          packageId: selectedServiceId,
           vehicleSize: selectedVehicleSize,
-          addons: selectedAddonsDetails.map(addon => ({ name: addon.name, price: addon.price })),
-          date: selectedDate ? selectedDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '',
-          timeSlot: selectedTimeSlot || '',
-          hasWaterAccess: hasWaterAccess === 'yes' ? 'Spigot Connection' : 'Van Pure Water Tanks',
-          hasPowerAccess: hasPowerAccess === 'yes' ? 'Property Outlet' : 'Van Quiet Generator',
-          total: total.toFixed(2),
+          addons: selectedAddons,
+          date: selectedDateKey,
+          time: parseSlot(selectedTimeSlot || '') || '',
+          hasWaterAccess: hasWaterAccess === 'yes',
+          hasPowerAccess: hasPowerAccess === 'yes',
+          website: honeypot,
         }),
       });
 
+      const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        const errData = await response.json().catch(() => ({}));
-        let errorMessage = errData.error || 'Failed to submit booking request.';
-        if (errData.details) {
-          try {
-            const parsedDetails = JSON.parse(errData.details);
-            if (parsedDetails.message) {
-              errorMessage = `${errorMessage} (${parsedDetails.message})`;
-            } else {
-              errorMessage = `${errorMessage} (${errData.details})`;
-            }
-          } catch {
-            errorMessage = `${errorMessage} (${errData.details})`;
-          }
+        if (response.status === 409) {
+          // Someone else took the slot meanwhile: send the customer back to pick another time.
+          setSelectedTimeSlot(null);
+          setAvailabilityVersion((v) => v + 1);
+          setStep(2);
+          setErrors({ time: data.error || 'That time was just booked. Please choose another arrival window.' });
+          return;
         }
-        throw new Error(errorMessage);
+        throw new Error(data.error || 'Failed to submit booking request.');
       }
 
+      setBookingResult({ mode: data.mode === 'manual' ? 'manual' : 'verify', code: data.code, emailSent: data.emailSent });
       setConfirmed(true);
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error submitting booking:', err);
-      setErrors({ submit: err.message || 'Something went wrong. Please try again.' });
+      const message = err instanceof TypeError
+        ? 'Network error — please check your connection and try again.'
+        : err instanceof Error && err.message ? err.message : 'Something went wrong. Please try again.';
+      setErrors({ submit: message });
     } finally {
       setIsSubmitting(false);
     }
@@ -277,7 +313,8 @@ export default function BookingModal({
 
   const isSlotDisabled = (slot: string) => {
     if (!selectedDate) return false;
-    
+    if (closedReason || unavailableSlots.has(parseSlot(slot) ?? '')) return true;
+
     const today = new Date();
     const isToday = selectedDate.getDate() === today.getDate() &&
                     selectedDate.getMonth() === today.getMonth() &&
@@ -454,9 +491,9 @@ export default function BookingModal({
                                 <div className={styles.servicePriceMatrix}>
                                   <span>Prices:</span>
                                   <div className={styles.miniPriceGrid}>
-                                    <div>Sedan: <strong>${service.prices.sedan}</strong></div>
-                                    <div>SUV: <strong>${service.prices.midSizeSuv}</strong></div>
-                                    <div>Truck: <strong>${service.prices.truckVan}</strong></div>
+                                    {vehicleSizes.filter((z) => service.prices[z.slug] !== undefined).map((z) => (
+                                      <div key={z.slug}>{z.shortName}: <strong>${service.prices[z.slug]}</strong></div>
+                                    ))}
                                   </div>
                                 </div>
                               </div>
@@ -477,32 +514,26 @@ export default function BookingModal({
                           <p className={styles.sectionSubheading}>Pricing adjusts dynamically based on the volume of the vehicle.</p>
                           
                           <div className={styles.sizeCardsGrid}>
-                            <div 
-                              className={`${styles.sizeCard} ${selectedVehicleSize === 'sedan' ? styles.sizeCardSelected : ''}`}
-                              onClick={() => setSelectedVehicleSize('sedan')}
-                            >
-                              <Car size={24} className={styles.sizeIcon} />
-                              <div className={styles.sizeName}>Sedan / Coupe</div>
-                              <div className={styles.sizePriceTag}>${currentService?.prices.sedan}</div>
-                            </div>
-                            
-                            <div 
-                              className={`${styles.sizeCard} ${selectedVehicleSize === 'midSizeSuv' ? styles.sizeCardSelected : ''}`}
-                              onClick={() => setSelectedVehicleSize('midSizeSuv')}
-                            >
-                              <Car size={26} className={styles.sizeIcon} />
-                              <div className={styles.sizeName}>Mid-Size SUV</div>
-                              <div className={styles.sizePriceTag}>${currentService?.prices.midSizeSuv}</div>
-                            </div>
-                            
-                            <div 
-                              className={`${styles.sizeCard} ${selectedVehicleSize === 'truckVan' ? styles.sizeCardSelected : ''}`}
-                              onClick={() => setSelectedVehicleSize('truckVan')}
-                            >
-                              <Car size={28} className={styles.sizeIcon} />
-                              <div className={styles.sizeName}>Truck / Van / 3-Row</div>
-                              <div className={styles.sizePriceTag}>${currentService?.prices.truckVan}</div>
-                            </div>
+                            {vehicleSizes.map((z, i) => {
+                              const price = currentService?.prices[z.slug];
+                              const unavailable = price === undefined;
+                              return (
+                                <div
+                                  key={z.slug}
+                                  role="button"
+                                  tabIndex={unavailable ? -1 : 0}
+                                  aria-disabled={unavailable}
+                                  className={`${styles.sizeCard} ${selectedVehicleSize === z.slug ? styles.sizeCardSelected : ''}`}
+                                  style={unavailable ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}
+                                  onClick={() => { if (!unavailable) { setSelectedVehicleSize(z.slug); setErrors({}); } }}
+                                  onKeyDown={(e) => { if (!unavailable && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setSelectedVehicleSize(z.slug); } }}
+                                >
+                                  <Car size={24 + Math.min(i, 3) * 2} className={styles.sizeIcon} />
+                                  <div className={styles.sizeName}>{z.name}</div>
+                                  <div className={styles.sizePriceTag}>{unavailable ? 'N/A' : `$${price}`}</div>
+                                </div>
+                              );
+                            })}
                           </div>
                         </motion.div>
                       )}
@@ -697,6 +728,8 @@ export default function BookingModal({
 
                           </div>
                           
+                          {availabilityLoading && <p className={styles.windowsPanelDesc}>Checking live availability…</p>}
+                          {closedReason && <p className={styles.errorTextInline}>{closedReason}</p>}
                           {errors.time && <p className={styles.errorTextInline}>{errors.time}</p>}
                         </div>
                       </div>
@@ -812,6 +845,13 @@ export default function BookingModal({
                       <p className={styles.stepSubheading}>Provide contact details and the exact address where we should detail your vehicle.</p>
                       
                       <form onSubmit={handleConfirmBooking} className={styles.detailsForm}>
+                        {/* Honeypot: hidden from people, bots fill it in */}
+                        <div aria-hidden="true" style={{ position: 'absolute', left: '-10000px', width: 1, height: 1, overflow: 'hidden' }}>
+                          <label>
+                            Website
+                            <input type="text" tabIndex={-1} autoComplete="off" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} />
+                          </label>
+                        </div>
                         <div className={styles.formRow}>
                           <div className={styles.formGroup}>
                             <label className={styles.formLabel}>
@@ -920,7 +960,7 @@ export default function BookingModal({
                       <div className={styles.mobileSummaryCard}>
                         <h4>Booking Total Summary</h4>
                         <div className={styles.mobileSummaryRow}>
-                          <span>{currentService?.name} ({selectedVehicleSize})</span>
+                          <span>{currentService?.name} ({currentSizeName})</span>
                           <span>${basePrice}</span>
                         </div>
                         {selectedAddonsDetails.map(addon => (
@@ -1013,7 +1053,7 @@ export default function BookingModal({
                         <div>
                           <strong>{currentService?.name}</strong>
                           <div className={styles.summaryMutedLabel}>
-                            Vehicle Size: <span style={{ textTransform: 'capitalize' }}>{selectedVehicleSize}</span>
+                            Vehicle Size: <span>{currentSizeName}</span>
                           </div>
                         </div>
                         <span className={styles.summaryItemPrice}>${basePrice}</span>
@@ -1103,10 +1143,27 @@ export default function BookingModal({
                 <Check size={40} className={styles.successCheckIcon} />
               </div>
               
-              <h2 className={styles.successTitle}>Booking Request Received!</h2>
-              <p className={styles.successSubtitle}>
-                Thank you, {firstName}. Fernando will review your request and send a confirmation text to <strong>{phone}</strong> shortly to finalize your appointment.
-              </p>
+              {bookingResult?.mode === 'verify' && bookingResult.emailSent !== false ? (
+                <>
+                  <h2 className={styles.successTitle}>Almost done — check your email!</h2>
+                  <p className={styles.successSubtitle}>
+                    Thank you, {firstName}. We sent a confirmation link to <strong>{email}</strong>. Please click it within 72 hours to
+                    <strong> confirm your appointment</strong> — your time slot is on hold until then.
+                    {bookingResult.code && <> Your booking number is <strong>{bookingResult.code}</strong>.</>}
+                  </p>
+                  <p className={styles.successSubtitle} style={{ fontSize: '0.85rem' }}>
+                    Can&apos;t find it? Check your spam or promotions folder.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <h2 className={styles.successTitle}>Booking Request Received!</h2>
+                  <p className={styles.successSubtitle}>
+                    Thank you, {firstName}. Our team will review your request and contact you at <strong>{phone}</strong> shortly to confirm your appointment.
+                    {bookingResult?.code && <> Your booking number is <strong>{bookingResult.code}</strong>.</>}
+                  </p>
+                </>
+              )}
               
               <div className={styles.successDetailsBox}>
                 <h3>Your Appointment Summary</h3>
@@ -1117,7 +1174,7 @@ export default function BookingModal({
                   </div>
                   <div className={styles.successField}>
                     <span>Vehicle Size:</span>
-                    <strong style={{ textTransform: 'capitalize' }}>{selectedVehicleSize}</strong>
+                    <strong>{currentSizeName}</strong>
                   </div>
                   {selectedAddonsDetails.length > 0 && (
                     <div className={styles.successField}>
@@ -1150,7 +1207,7 @@ export default function BookingModal({
 
               <div className={styles.successSecurityNote}>
                 <Info size={14} />
-                <span>Need to make changes? Respond directly to the SMS or call us at (774) 747-7215.</span>
+                <span>Need to make changes? Reply to our email or call us at (774) 747-7215.</span>
               </div>
               
               <button 
