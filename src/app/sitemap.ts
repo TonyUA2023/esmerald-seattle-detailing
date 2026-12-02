@@ -21,6 +21,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
       images: [`${SITE_URL}/imagenes/18.png`, `${SITE_URL}/imagenes/31.png`],
     },
     {
+      url: `${SITE_URL}/book`,
+      lastModified: now,
+      changeFrequency: 'weekly',
+      priority: 0.9,
+    },
+    {
+      url: `${SITE_URL}/locations`,
+      lastModified: now,
+      changeFrequency: 'monthly',
+      priority: 0.8,
+    },
+    {
       url: `${SITE_URL}/gallery`,
       lastModified: now,
       changeFrequency: 'monthly',
@@ -34,7 +46,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     url: `${SITE_URL}/locations/${loc.state}/${loc.city}`,
     lastModified: now,
     changeFrequency: 'monthly',
-    priority: 0.8,
+    priority: loc.region === 'Seattle' || loc.region === 'Eastside' ? 0.8 : 0.7,
   }));
 
   return [...staticRoutes, ...locationRoutes];

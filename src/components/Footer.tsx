@@ -2,13 +2,18 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { Phone, Mail, MapPin } from 'lucide-react';
+import { Mail, MapPin, MessageCircle, CalendarCheck } from 'lucide-react';
 import styles from './Footer.module.css';
-import { SOCIAL_LINKS } from '@/lib/site';
+import { SOCIAL_LINKS, BUSINESS } from '@/lib/site';
+import { openBooking, openChat } from '@/lib/ui-events';
+import { locations } from '@/data/locations';
 
 interface FooterProps {
   onOpenBooking?: () => void;
 }
+
+const FOOTER_SLUGS = ['seattle', 'bellevue', 'redmond', 'kirkland', 'renton', 'bothell', 'issaquah', 'tacoma'];
+const FOOTER_CITIES = FOOTER_SLUGS.map((slug) => locations.find((l) => l.city === slug)).filter((l): l is NonNullable<typeof l> => Boolean(l));
 
 export default function Footer({ onOpenBooking }: FooterProps) {
   return (
@@ -19,15 +24,9 @@ export default function Footer({ onOpenBooking }: FooterProps) {
           <h3 className={styles.footerCtaHeadline}>
             Ready for a <span>Showroom Clean</span> Vehicle?
           </h3>
-          {onOpenBooking ? (
-            <button onClick={onOpenBooking} className={styles.footerCtaBtn}>
-              Book Service Now
-            </button>
-          ) : (
-            <Link href="/" className={styles.footerCtaBtn}>
-              Book Service Now
-            </Link>
-          )}
+          <button onClick={onOpenBooking ?? (() => openBooking())} className={styles.footerCtaBtn}>
+            Book Online in 60 Seconds
+          </button>
         </div>
       </div>
 
@@ -48,21 +47,25 @@ export default function Footer({ onOpenBooking }: FooterProps) {
             </span>
           </Link>
           <p className={styles.footerDesc}>
-            Seattle&apos;s premier mobile car detailing service. Hand car wash, ceramic coating &amp; interior detailing — brought to your home or office.
+            Mobile car detailing for the Greater Seattle area. Hand wash, paint protection &amp; interior detailing — brought to your home or office. We serve Washington State only.
           </p>
           {/* Contact info */}
           <div className={styles.footerContact}>
-            <a href="tel:+17747477215" className={styles.footerContactItem}>
-              <Phone size={14} />
-              <span>(774) 747-7215</span>
-            </a>
-            <a href="mailto:customer@esmeraldseattledetail.com" className={styles.footerContactItem}>
+            <button type="button" onClick={openChat} className={styles.footerContactItem} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, font: 'inherit' }}>
+              <MessageCircle size={14} />
+              <span>Chat with us — we reply in minutes</span>
+            </button>
+            <button type="button" onClick={() => openBooking()} className={styles.footerContactItem} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, font: 'inherit' }}>
+              <CalendarCheck size={14} />
+              <span>Book online 24/7</span>
+            </button>
+            <a href={`mailto:${BUSINESS.email}`} className={styles.footerContactItem}>
               <Mail size={14} />
-              <span>customer@esmeraldseattledetail.com</span>
+              <span>{BUSINESS.email}</span>
             </a>
             <div className={styles.footerContactItem}>
               <MapPin size={14} />
-              <span>Seattle, WA &amp; Eastside</span>
+              <span>Greater Seattle, WA only</span>
             </div>
           </div>
           {SOCIAL_LINKS.length > 0 && (
@@ -88,11 +91,12 @@ export default function Footer({ onOpenBooking }: FooterProps) {
         <div className={styles.footerCol}>
           <h4 className={styles.footerColTitle}>Services</h4>
           <ul className={styles.footerList}>
-            <li><Link href="/services">Full Mobile Detail</Link></li>
-            <li><Link href="/services">Exterior Correction</Link></li>
-            <li><Link href="/services">Interior Deep Clean</Link></li>
-            <li><Link href="/services">Ceramic Coating</Link></li>
-            <li><Link href="/services">Hand Car Wash</Link></li>
+            <li><Link href="/services">Premium Full Detail</Link></li>
+            <li><Link href="/services">Interior Detail</Link></li>
+            <li><Link href="/services">Exterior Detail</Link></li>
+            <li><Link href="/services">Add-ons &amp; Extras</Link></li>
+            <li><Link href="/book">Book Online</Link></li>
+            <li><Link href="/gallery">Before &amp; After Gallery</Link></li>
           </ul>
         </div>
 
@@ -100,12 +104,10 @@ export default function Footer({ onOpenBooking }: FooterProps) {
         <div className={styles.footerCol}>
           <h4 className={styles.footerColTitle}>Service Area</h4>
           <ul className={styles.footerList}>
-            <li><Link href="/locations/wa/seattle">Seattle</Link></li>
-            <li><Link href="/locations/wa/bellevue">Bellevue</Link></li>
-            <li><Link href="/locations/wa/kirkland">Kirkland</Link></li>
-            <li><Link href="/locations/wa/redmond">Redmond</Link></li>
-            <li><Link href="/locations/wa/renton">Renton</Link></li>
-            <li><Link href="/locations/wa/tacoma">Tacoma</Link></li>
+            {FOOTER_CITIES.map((c) => (
+              <li key={c.city}><Link href={`/locations/wa/${c.city}`}>{c.cityName}</Link></li>
+            ))}
+            <li><Link href="/locations"><strong>All service areas →</strong></Link></li>
           </ul>
         </div>
       </div>

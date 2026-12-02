@@ -3,7 +3,9 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { MessageCircle, Send, X } from "lucide-react";
+import { MessageCircle, Send, X, CalendarCheck } from "lucide-react";
+import { OPEN_CHAT_EVENT, openBooking, trackEvent } from "@/lib/ui-events";
+import type { Catalog } from "@/lib/catalog-types";
 import { io, Socket } from "socket.io-client";
 import styles from "./ChatWidget.module.css";
 
@@ -142,6 +144,23 @@ export default function ChatWidget() {
     };
   }, []);
 
+  // Open the chat from any "Chat with us" button (or a ?chat=open link in our emails)
+  const [catalog, setCatalog] = useState<Catalog | null>(null);
+  useEffect(() => {
+    const open = () => {
+      setIsOpen(true);
+      setUnread(false);
+      trackEvent("chat_open");
+    };
+    window.addEventListener(OPEN_CHAT_EVENT, open);
+    if (new URLSearchParams(window.location.search).get("chat") === "open") open();
+    fetch("/api/catalog")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((c) => c && setCatalog(c))
+      .catch(() => {});
+    return () => window.removeEventListener(OPEN_CHAT_EVENT, open);
+  }, []);
+
   // Save messages to localStorage whenever they change
   useEffect(() => {
     if (mounted && messages.length > 0) {
@@ -158,7 +177,7 @@ export default function ChatWidget() {
 
   const handleStartChat = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!userInfo.name.trim() || !userInfo.email.trim() || !userInfo.phone.trim()) return;
+    if (!userInfo.name.trim() || !userInfo.email.trim()) return;
 
     console.log("[LeadBridge Starting New Session] User Info:", userInfo);
     let activeTenantId = tenantId;
@@ -221,76 +240,74 @@ export default function ChatWidget() {
     setMessages([initialGreeting]);
   };
 
+  const priceSummary = (): string => {
+    if (!catalog || !catalog.packages.length) {
+      return "Our packages start at $120 for an exterior detail. You can see every price, by vehicle size, when you book online.";
+    }
+    return catalog.packages
+      .map((p, i) => {
+        const prices = Object.values(p.prices);
+        const from = prices.length ? Math.min(...prices) : 0;
+        return `${i + 1}. ${p.name} — from $${from}${p.duration ? ` (${p.duration})` : ""}`;
+      })
+      .join("\n");
+  };
+
   const getFallbackBotResponse = (userInput: string): { text: string; replies: string[] } => {
     const text = userInput.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-    
-    if (
-      text.includes("price") || 
-      text.includes("package") || 
-      text.includes("cost") || 
-      text.includes("rate") || 
-      text.includes("how much") || 
-      text.includes("services") || 
-      text.includes("detail")
-    ) {
+    const name = userInfo.name ? `, ${userInfo.name.split(" ")[0]}` : "";
+
+    // Out-of-area requests (e.g. New York) — we only serve the Greater Seattle area.
+    if (/new york|\bnyc\b|\bny\b|brooklyn|queens|manhattan|bronx|new jersey|california|los angeles|florida|texas|chicago|portland|oregon/.test(text)) {
       return {
-        text: `We offer three signature detailing packages brought directly to your location:\n\n1. Full Mobile Detail (From $299): The ultimate package featuring deep interior sanitization & complete exterior wash.\n2. Exterior Correction (From $149): Paint decontamination, swirl removal, and premium sealant.\n3. Interior Deep Clean (From $179): Deep carpet steam cleaning, seat extraction, and leather conditioning.\n\nWould you like a custom quote for one of these, ${userInfo.name}?`,
-        replies: ["Book Appointment", "Service Area", "Talk to Specialist"]
+        text: `Thanks for reaching out${name}! We only detail cars in the Greater Seattle area of Washington State (Seattle, the Eastside, North & South King County, Snohomish County and Tacoma). We don't have a team outside Washington yet.`,
+        replies: ["Service Area", "Main Menu"],
       };
     }
 
-    if (
-      text.includes("book") || 
-      text.includes("appointment") || 
-      text.includes("schedule") || 
-      text.includes("reserve")
-    ) {
+    if (["price", "package", "cost", "rate", "how much", "services", "detail", "quote"].some((k) => text.includes(k))) {
       return {
-        text: `Great choice. To book, you can fill out our quick quote form on the website, or I can have ${botName} contact you at **${userInfo.phone}** to schedule the date and time.\n\nWould you like us to call you now?`,
-        replies: ["Yes, call me", "Have another question", "Main Menu"]
+        text: `Here are our mobile detailing packages${name}:\n\n${priceSummary()}\n\nThe exact price depends on your vehicle size — you'll see it before you book. No payment until the job is done.`,
+        replies: ["Book online now", "Service Area", "Main Menu"],
       };
     }
 
-    if (
-      text.includes("coverage") || 
-      text.includes("area") || 
-      text.includes("seattle") || 
-      text.includes("bellevue") || 
-      text.includes("renton") || 
-      text.includes("kirkland") || 
-      text.includes("redmond") || 
-      text.includes("tacoma") || 
-      text.includes("where")
-    ) {
+    if (["book", "appointment", "schedule", "reserve", "availability", "available", "today", "tomorrow"].some((k) => text.includes(k))) {
       return {
-        text: `We are a 100% mobile and self-contained detailing unit. We bring our own pure water and power. We service Seattle, Bellevue, Kirkland, Redmond, Renton, Tacoma, and surrounding areas.\n\nWhich city is your vehicle located in?`,
-        replies: ["Seattle", "Bellevue / Eastside", "View Packages"]
+        text: `The fastest way is our online booking — it takes about a minute: enter your ZIP, pick a package and choose from the real open times. You'll get an email to confirm your appointment.`,
+        replies: ["Book online now", "View Prices", "Main Menu"],
       };
     }
 
-    if (
-      text.includes("specialist") || 
-      text.includes("human") || 
-      text.includes("person") || 
-      text.includes("contact") || 
-      text.includes("talk") ||
-      text.includes("chat")
-    ) {
+    if (["coverage", "area", "zip", "where", "seattle", "bellevue", "renton", "kirkland", "redmond", "tacoma", "everett", "bothell", "kent", "city"].some((k) => text.includes(k))) {
       return {
-        text: `Got it, ${userInfo.name}. I have sent a priority alert to our team with your phone **${userInfo.phone}** and email **${userInfo.email}**.\n\nWe will call or text you in less than 10 minutes. Are there any vehicle details you'd like to share in the meantime? (e.g. Year, Make, Model, or condition)`,
-        replies: ["Thank you", "Main Menu"]
+        text: `We're 100% mobile and self-contained (our own water and power). We serve the Greater Seattle area only: Seattle, Bellevue, Redmond, Kirkland, Mercer Island, Issaquah, Sammamish, Renton, Kent, Auburn, Federal Way, Burien, Shoreline, Bothell, Woodinville, Lynnwood, Edmonds, Everett, Tacoma and nearby cities.\n\nWhen you book, enter your ZIP and we'll confirm instantly.`,
+        replies: ["Book online now", "View Prices", "Main Menu"],
       };
     }
 
-    // Default Fallback Response
+    if (["specialist", "human", "person", "contact", "talk", "agent", "call", "phone"].some((k) => text.includes(k))) {
+      return {
+        text: `Got it${name}. I've passed your message to our team — we'll reply right here and to your email ${userInfo.email ? `**${userInfo.email}**` : ""} as soon as possible. In the meantime, tell us your vehicle (year, make, model) and its condition.`,
+        replies: ["Book online now", "Main Menu"],
+      };
+    }
+
+    // Default
     return {
-      text: `I have received your message, ${userInfo.name}. I have forwarded your inquiry to our detailing team in Seattle. We will reply to your email **${userInfo.email}** or call you at **${userInfo.phone}** as soon as possible.\n\nWould you like to try one of these quick options in the meantime?`,
-      replies: ["View Prices", "Book Appointment", "Service Area"]
+      text: `Thanks${name}! I've forwarded your message to our detailing team in Seattle; we'll reply here and by email. Meanwhile, you can book online in about a minute.`,
+      replies: ["Book online now", "View Prices", "Service Area"],
     };
   };
 
   const handleSendMessage = async (textToSend: string) => {
     if (!textToSend.trim()) return;
+    if (textToSend === "Book online now") {
+      trackEvent("chat_to_booking");
+      setIsOpen(false);
+      openBooking();
+      return;
+    }
 
     const currentChatId = chatId || localStorage.getItem("esmerald_chat_id") || "";
     const currentTenantId = tenantId || localStorage.getItem("esmerald_chat_tenant_id") || "";
@@ -430,7 +447,7 @@ export default function ChatWidget() {
     if (lastMsg.sender === "user" || isTyping) return [];
 
     const botResult = getFallbackBotResponse(lastMsg.text);
-    return botResult.replies || ["View Prices", "Book Appointment", "Service Area"];
+    return botResult.replies || ["Book online now", "View Prices", "Service Area"];
   };
 
   return (
@@ -500,7 +517,20 @@ export default function ChatWidget() {
               <div className={styles.formContainer}>
                 <div className={styles.formIntro}>
                   <h4>Welcome</h4>
-                  <p>Enter your details to start a chat and get personalized detailing advice for your vehicle.</p>
+                  <p>Ask us anything about your car — we reply in minutes. We serve the Greater Seattle area.</p>
+                  <button
+                    type="button"
+                    className={styles.startChatBtn}
+                    style={{ marginTop: 12, display: "inline-flex", alignItems: "center", gap: 8, justifyContent: "center", width: "100%" }}
+                    onClick={() => {
+                      trackEvent("chat_to_booking");
+                      setIsOpen(false);
+                      openBooking();
+                    }}
+                  >
+                    <CalendarCheck size={16} /> Book online in 60 seconds
+                  </button>
+                  <p style={{ marginTop: 12, fontSize: "0.8rem" }}>…or start a chat:</p>
                 </div>
                 <form onSubmit={handleStartChat} className={styles.preChatForm}>
                   <div className={styles.inputGroup}>
@@ -526,13 +556,12 @@ export default function ChatWidget() {
                     />
                   </div>
                   <div className={styles.inputGroup}>
-                    <label htmlFor="chat-phone">Phone</label>
+                    <label htmlFor="chat-phone">Phone (optional)</label>
                     <input 
                       id="chat-phone"
                       type="tel" 
-                      placeholder="(774) 747-7215"
-                      required
-                      value={userInfo.phone}
+                      placeholder="Optional"
+                                            value={userInfo.phone}
                       onChange={(e) => setUserInfo({ ...userInfo, phone: e.target.value })}
                     />
                   </div>

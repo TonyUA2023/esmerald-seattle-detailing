@@ -50,7 +50,7 @@ export default async function ConfirmPage({ searchParams }: { searchParams: Prom
       <Shell>
         <h1 className={styles.title}>We&apos;ll be right back</h1>
         <div className={`${styles.status} ${styles.warning}`}>We couldn&apos;t load your appointment right now. Please try again in a few minutes.</div>
-        <p className={styles.small}>Questions? Call us at <a href={`tel:${BUSINESS.phone}`}>{BUSINESS.phoneDisplay}</a></p>
+        <p className={styles.small}>Questions? Reply to our email or <Link href="/?chat=open">chat with us</Link>.</p>
       </Shell>
     );
   }
@@ -60,8 +60,8 @@ export default async function ConfirmPage({ searchParams }: { searchParams: Prom
       <Shell>
         <h1 className={styles.title}>Link not valid</h1>
         <div className={`${styles.status} ${styles.error}`}>This confirmation link is invalid or has been replaced by a newer one. Please use the latest email we sent you.</div>
-        <Link className={styles.btn} href="/services">Book an appointment</Link>
-        <p className={styles.small}>Questions? Call us at <a href={`tel:${BUSINESS.phone}`}>{BUSINESS.phoneDisplay}</a></p>
+        <Link className={styles.btn} href="/book">Book an appointment</Link>
+        <p className={styles.small}>Questions? Reply to our email or <Link href="/?chat=open">chat with us</Link>.</p>
       </Shell>
     );
   }
@@ -96,14 +96,14 @@ export default async function ConfirmPage({ searchParams }: { searchParams: Prom
       {cancelled ? (
         <>
           <div className={`${styles.status} ${styles.warning}`}>This appointment was cancelled.</div>
-          <Link className={styles.btn} href="/services">Book a new appointment</Link>
+          <Link className={styles.btn} href="/book">Book a new appointment</Link>
         </>
       ) : alreadyDone ? (
         <a className={styles.btn} href={googleCalendarTemplateUrl(a)} target="_blank" rel="noopener noreferrer">Add to my Google Calendar</a>
       ) : (
         <ConfirmButton token={token} calendarUrl={googleCalendarTemplateUrl(a)} />
       )}
-      <p className={styles.small}>Need to change something? Call us at <a href={`tel:${BUSINESS.phone}`}>{BUSINESS.phoneDisplay}</a></p>
+      <p className={styles.small}>Need to change something? Reply to our email or <Link href="/?chat=open">chat with us</Link>.</p>
     </Shell>
   );
 }

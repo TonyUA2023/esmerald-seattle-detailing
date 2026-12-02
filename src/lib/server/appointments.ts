@@ -196,6 +196,40 @@ export async function getAvailability(date: string, durationMinutes: number, exc
   return { date, closed: null, slots };
 }
 
+/** Availability for several consecutive days with a single query (fast booking date strip). */
+export async function getAvailabilityRange(from: string, days: number, durationMinutes: number) {
+  const settings = await getSettings();
+  const to = addDays(from, Math.max(0, days - 1));
+  const rows = await query<{ appointment_date: string; start_time: string; duration_minutes: number }>(
+    `SELECT appointment_date, start_time, duration_minutes FROM appointments
+     WHERE appointment_date BETWEEN ? AND ? AND ${ACTIVE_CONDITION}`,
+    [from, to],
+  );
+  const byDate = new Map<string, BusyInterval[]>();
+  rows.forEach((r, i) => {
+    const start = timeToMinutes(r.start_time);
+    const list = byDate.get(r.appointment_date) ?? [];
+    list.push({ id: i, start, end: start + Math.max(15, r.duration_minutes) });
+    byDate.set(r.appointment_date, list);
+  });
+
+  const result: { date: string; closed: string | null; slots: string[] }[] = [];
+  for (let i = 0; i < days; i++) {
+    const date = addDays(from, i);
+    const closed = dateRuleError(date, settings);
+    if (closed) {
+      result.push({ date, closed, slots: [] });
+      continue;
+    }
+    const busy = byDate.get(date) ?? [];
+    const slots = TIME_SLOTS.filter(
+      (time) => !slotRuleReason(date, time, settings) && overlaps(busy, timeToMinutes(time), durationMinutes, settings) < settings.bookingCapacity,
+    );
+    result.push({ date, closed: null, slots });
+  }
+  return result;
+}
+
 // ---------------------------------------------------------------------------
 // Pricing
 // ---------------------------------------------------------------------------

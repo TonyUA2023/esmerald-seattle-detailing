@@ -58,7 +58,6 @@ export function businessJsonLd(catalog?: Catalog): Json {
     url: SITE_URL,
     logo: absoluteUrl(BUSINESS.logo),
     image: [absoluteUrl(BUSINESS.ogImage), absoluteUrl('/esmerald_van.png'), absoluteUrl('/imagenes/18.png')],
-    telephone: BUSINESS.phone,
     email: BUSINESS.email,
     priceRange: '$$',
     currenciesAccepted: 'USD',
@@ -70,7 +69,20 @@ export function businessJsonLd(catalog?: Catalog): Json {
       addressCountry: BUSINESS.country,
     },
     geo: { '@type': 'GeoCoordinates', latitude: BUSINESS.geo.latitude, longitude: BUSINESS.geo.longitude },
-    areaServed: locations.map((l) => ({ '@type': 'City', name: `${l.cityName}, ${l.stateName}` })),
+    // Service-area business: Greater Seattle only (helps Google avoid showing us to e.g. New York searches).
+    areaServed: [
+      { '@type': 'GeoCircle', geoMidpoint: { '@type': 'GeoCoordinates', latitude: 47.6, longitude: -122.25 }, geoRadius: 60000 },
+      ...locations.map((l) => ({ '@type': 'City', name: `${l.cityName}, ${l.stateName}`, url: absoluteUrl(`/locations/${l.state}/${l.city}`) })),
+    ],
+    contactPoint: {
+      '@type': 'ContactPoint',
+      contactType: 'customer service',
+      email: BUSINESS.email,
+      url: absoluteUrl('/?chat=open'),
+      areaServed: 'US-WA',
+      availableLanguage: ['English', 'Spanish'],
+    },
+    knowsAbout: ['Mobile car detailing', 'Interior car cleaning', 'Paint decontamination', 'Car wax and sealant', 'Pet hair removal'],
     openingHoursSpecification: [
       {
         '@type': 'OpeningHoursSpecification',
@@ -147,15 +159,18 @@ export function servicesItemListJsonLd(catalog: Catalog): Json {
   };
 }
 
-export function localServiceJsonLd(cityName: string, stateName: string, path: string, catalog?: Catalog): Json {
+export function localServiceJsonLd(cityName: string, stateName: string, path: string, catalog?: Catalog, zips: string[] = []): Json {
   return {
     '@context': 'https://schema.org',
     '@type': 'Service',
-    name: `Mobile Auto Detailing in ${cityName}, ${stateName}`,
+    name: `Mobile Car Detailing in ${cityName}, ${stateName}`,
     serviceType: 'Mobile car detailing',
     url: absoluteUrl(path),
     provider: { '@id': BUSINESS_ID },
-    areaServed: { '@type': 'City', name: `${cityName}, ${stateName}` },
+    areaServed: [
+      { '@type': 'City', name: `${cityName}, ${stateName}`, containedInPlace: { '@type': 'State', name: 'Washington' } },
+      ...zips.map((z) => ({ '@type': 'PostalCodeSpecification', postalCode: z, addressCountry: 'US' })),
+    ],
     ...(catalog && catalog.packages.length ? { hasOfferCatalog: offerCatalogJsonLd(catalog) } : {}),
   };
 }

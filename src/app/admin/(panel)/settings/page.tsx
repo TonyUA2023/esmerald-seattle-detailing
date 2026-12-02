@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import s from '@/components/admin/admin.module.css';
-import { BookingSettingsForm, PasswordForm } from '@/components/admin/SettingsForms';
+import { BookingSettingsForm, PasswordForm, TestEmailForm } from '@/components/admin/SettingsForms';
+import { requireAdminPage } from '@/lib/server/auth';
 import { getSettings } from '@/lib/server/settings';
 import { companyEmail, isEmailConfigured } from '@/lib/server/email';
 import { isCalendarConfigured } from '@/lib/server/google-calendar';
@@ -24,7 +25,7 @@ function Integration({ ok, name, detail, help }: { ok: boolean; name: string; de
 }
 
 export default async function SettingsPage() {
-  const settings = await getSettings();
+  const [settings, admin] = await Promise.all([getSettings(), requireAdminPage()]);
   const calendarId = process.env.GOOGLE_CALENDAR_ID;
 
   return (
@@ -74,6 +75,12 @@ export default async function SettingsPage() {
             <li>Al confirmar → pasa a <strong>Confirmada</strong>, se crea el evento en Google Calendar y se le envía la confirmación.</li>
             <li>Si no confirma en 72 h, el horario se libera automáticamente.</li>
           </ol>
+          {isEmailConfigured() && (
+            <>
+              <h3 className={s.cardTitle} style={{ margin: '20px 0 8px', fontSize: '0.9rem' }}>Probar el envío de correos</h3>
+              <TestEmailForm defaultTo={admin.email} />
+            </>
+          )}
         </section>
       </div>
     </>

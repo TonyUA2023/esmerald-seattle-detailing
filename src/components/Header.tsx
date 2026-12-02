@@ -4,8 +4,9 @@ import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, X, MessageSquare } from 'lucide-react';
+import { Menu, X, MessageCircle } from 'lucide-react';
 import styles from './Header.module.css';
+import { openBooking, openChat } from '@/lib/ui-events';
 
 interface HeaderProps {
   onOpenBooking?: () => void;
@@ -14,6 +15,8 @@ interface HeaderProps {
 export default function Header({ onOpenBooking }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
+  // Pages without their own modal use the global fast-booking modal.
+  const book = onOpenBooking ?? (() => openBooking());
 
   const handleNavClick = (sectionId?: string) => {
     setMenuOpen(false);
@@ -22,16 +25,17 @@ export default function Header({ onOpenBooking }: HeaderProps) {
     }
   };
 
+  const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`));
+
   return (
     <header className={styles.header}>
       <div className={styles.headerContainer}>
-        {/* Logo on the left */}
         <Link href="/" className={styles.logo} title="Esmerald Apex Mobile Detailing">
-          <Image 
-            src="/logo/logo.png" 
-            alt="Esmerald Apex Mobile Detailing Logo" 
-            width={40} 
-            height={40} 
+          <Image
+            src="/logo/logo.png"
+            alt="Esmerald Apex Mobile Detailing Logo"
+            width={40}
+            height={40}
             className={styles.headerLogoImage}
             priority
           />
@@ -40,71 +44,53 @@ export default function Header({ onOpenBooking }: HeaderProps) {
           </span>
         </Link>
 
-        {/* Navigation & CTA on the right */}
         <div className={styles.headerRight}>
-          <nav className={`${styles.nav} ${menuOpen ? styles.navOpen : ''}`}>
-            <Link 
-              href="/" 
-              className={`${styles.navItem} ${pathname === '/' ? styles.navItemActive : ''}`}
-              onClick={() => handleNavClick('hero')}
-            >
+          <nav className={`${styles.nav} ${menuOpen ? styles.navOpen : ''}`} aria-label="Main">
+            <Link href="/" className={`${styles.navItem} ${isActive('/') ? styles.navItemActive : ''}`} onClick={() => handleNavClick('hero')}>
               Home
             </Link>
-            <Link 
-              href="/services" 
-              className={`${styles.navItem} ${pathname === '/services' ? styles.navItemActive : ''}`}
-              onClick={() => handleNavClick()}
-            >
-              Services
+            <Link href="/services" className={`${styles.navItem} ${isActive('/services') ? styles.navItemActive : ''}`} onClick={() => handleNavClick()}>
+              Services &amp; Prices
             </Link>
-            <Link 
-              href="/gallery" 
-              className={`${styles.navItem} ${pathname === '/gallery' ? styles.navItemActive : ''}`}
-              onClick={() => handleNavClick()}
-            >
+            <Link href="/locations" className={`${styles.navItem} ${isActive('/locations') ? styles.navItemActive : ''}`} onClick={() => handleNavClick()}>
+              Service Areas
+            </Link>
+            <Link href="/gallery" className={`${styles.navItem} ${isActive('/gallery') ? styles.navItemActive : ''}`} onClick={() => handleNavClick()}>
               Gallery
             </Link>
-            <Link 
-              href="/#map" 
-              className={styles.navItem}
-              onClick={() => handleNavClick('map')}
-            >
-              Locations
-            </Link>
-            <a 
-              href="sms:+17747477215" 
-              onClick={() => setMenuOpen(false)} 
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false);
+                openChat();
+              }}
               className={styles.mobileNavSmsLink}
             >
-              <MessageSquare size={16} />
-              <span>Text: (774) 747-7215</span>
-            </a>
-            {onOpenBooking && (
-              <button 
-                onClick={() => { onOpenBooking(); setMenuOpen(false); }} 
-                className={styles.mobileNavButton}
-              >
-                Book Now
-              </button>
-            )}
-          </nav>
-
-          <a href="sms:+17747477215" className={styles.headerSmsButton} title="Send us an SMS text message">
-            <MessageSquare size={14} />
-            <span>SMS: (774) 747-7215</span>
-          </a>
-
-          {onOpenBooking && (
-            <button onClick={onOpenBooking} className={styles.headerDesktopButton}>
+              <MessageCircle size={16} />
+              <span>Chat with us</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                book();
+                setMenuOpen(false);
+              }}
+              className={styles.mobileNavButton}
+            >
               Book Now
             </button>
-          )}
+          </nav>
 
-          <button 
-            className={styles.hamburger} 
-            onClick={() => setMenuOpen(!menuOpen)} 
-            aria-label="Toggle navigation menu"
-          >
+          <button type="button" onClick={openChat} className={styles.headerSmsButton} title="Chat with our team">
+            <MessageCircle size={14} />
+            <span>Chat with us</span>
+          </button>
+
+          <button type="button" onClick={book} className={styles.headerDesktopButton}>
+            Book Now
+          </button>
+
+          <button className={styles.hamburger} onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle navigation menu" aria-expanded={menuOpen}>
             {menuOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
         </div>

@@ -12,9 +12,8 @@ export const BUSINESS = {
   legalName: 'Esmerald Apex Mobile Detailing',
   tagline: 'Premium Mobile Auto Detailing in Seattle & the Eastside',
   description:
-    'Top-rated mobile auto detailing in Seattle, Bellevue, Redmond, Kirkland, Renton and Tacoma. Interior deep cleaning, paint decontamination, wax & sealant protection — done at your home or office.',
-  phone: env(process.env.NEXT_PUBLIC_BUSINESS_PHONE, '+17747477215'),
-  phoneDisplay: env(process.env.NEXT_PUBLIC_BUSINESS_PHONE_DISPLAY, '(774) 747-7215'),
+    'Mobile car detailing in Seattle, Bellevue, Redmond, Kirkland and the Greater Seattle area. Interior deep cleaning, paint decontamination, wax & sealant — done at your home or office. Book online in under a minute.',
+  /** We work by online booking, chat and email — no phone line is published. */
   email: env(process.env.NEXT_PUBLIC_BUSINESS_EMAIL, 'customer@esmeraldseattledetail.com'),
   city: 'Seattle',
   region: 'WA',

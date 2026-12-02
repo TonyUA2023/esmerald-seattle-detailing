@@ -2,7 +2,8 @@ import 'server-only';
 import { BUSINESS, SITE_URL } from '@/lib/site';
 import { formatDateLong, formatSlot, formatDuration } from '@/lib/schedule';
 
-const BREVO_API_URL = 'https://api.brevo.com/v3/smtp/email';
+// Overridable so the email flow can be tested against a local mock (see scripts/mock-brevo.mjs).
+const BREVO_API_URL = process.env.BREVO_API_URL || 'https://api.brevo.com/v3/smtp/email';
 
 export function companyEmail(): string {
   return process.env.COMPANY_EMAIL || 'jstackinfo@gmail.com';
@@ -101,7 +102,7 @@ function layout(title: string, preheader: string, body: string): string {
 </td></tr>
 <tr><td style="padding:32px;">${body}</td></tr>
 <tr><td style="background:#F8F9FA;padding:20px 32px;text-align:center;font-size:12px;color:#6B7280;">
-${escapeHtml(BUSINESS.name)} · <a href="tel:${escapeHtml(BUSINESS.phone)}" style="color:#059669;text-decoration:none;">${escapeHtml(BUSINESS.phoneDisplay)}</a> · <a href="${SITE_URL}" style="color:#059669;text-decoration:none;">${escapeHtml(SITE_URL.replace(/^https?:\/\//, ''))}</a>
+${escapeHtml(BUSINESS.name)} · Greater Seattle, WA · <a href="${SITE_URL}" style="color:#059669;text-decoration:none;">${escapeHtml(SITE_URL.replace(/^https?:\/\//, ''))}</a><br>Questions? Just reply to this email or chat with us on our website.
 </td></tr>
 </table></td></tr></table></body></html>`;
 }
@@ -144,7 +145,7 @@ export function googleCalendarTemplateUrl(a: EmailAppointment): string {
     text: `${a.packageName} — ${BUSINESS.shortName}`,
     dates: `${start}/${end}`,
     ctz: BUSINESS.timeZone,
-    details: `Mobile detailing appointment #${a.code}. Questions? Call ${BUSINESS.phoneDisplay}.`,
+    details: `Mobile detailing appointment #${a.code}. Questions? Reply to our email or chat with us at ${SITE_URL}.`,
     location: a.address,
   });
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
@@ -173,7 +174,7 @@ export function appointmentConfirmedEmail(a: EmailAppointment) {
 <p style="font-size:15px;line-height:1.6;margin:0;">Hi ${first}, your mobile detailing appointment is <strong>confirmed</strong>. Our team will arrive during your arrival window fully equipped.</p>
 ${summaryTable(a)}
 ${button(googleCalendarTemplateUrl(a), 'Add to my Google Calendar')}
-<p style="font-size:13px;color:#6B7280;line-height:1.6;margin:0;">Need to reschedule or cancel? Reply to this email or call us at <a href="tel:${escapeHtml(BUSINESS.phone)}" style="color:#059669;">${escapeHtml(BUSINESS.phoneDisplay)}</a>.</p>`;
+<p style="font-size:13px;color:#6B7280;line-height:1.6;margin:0;">Need to reschedule or cancel? Just reply to this email or <a href="${SITE_URL}/?chat=open" style="color:#059669;">chat with us</a> — we usually answer within minutes.</p>`;
   return {
     subject: `Appointment confirmed #${a.code} — ${formatDateLong(a.date)} at ${formatSlot(a.time)}`,
     html: layout('Appointment confirmed', 'Your mobile detailing appointment is confirmed.', body),
@@ -186,7 +187,7 @@ export function appointmentCancelledEmail(a: EmailAppointment) {
 <h1 style="font-size:22px;margin:0 0 12px;color:#111827;">Your appointment was cancelled</h1>
 <p style="font-size:15px;line-height:1.6;margin:0;">Hi ${first}, your appointment <strong>#${escapeHtml(a.code)}</strong> for ${escapeHtml(formatDateLong(a.date))} at ${escapeHtml(formatSlot(a.time))} has been cancelled.</p>
 <p style="font-size:15px;line-height:1.6;">We'd love to see you another time — you can book a new slot any time.</p>
-${button(`${SITE_URL}/services`, 'Book a new appointment')}`;
+${button(`${SITE_URL}/book`, 'Book a new appointment')}`;
   return {
     subject: `Appointment #${a.code} cancelled — ${BUSINESS.shortName}`,
     html: layout('Appointment cancelled', 'Your appointment has been cancelled.', body),
@@ -199,7 +200,7 @@ export function companyNotificationEmail(a: EmailAppointment, headline: string, 
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;">
 <tr><td style="padding:4px 0;color:#6B7280;width:35%;">Customer</td><td style="padding:4px 0;font-weight:600;">${escapeHtml(a.customerName)}</td></tr>
 <tr><td style="padding:4px 0;color:#6B7280;">Email</td><td style="padding:4px 0;"><a href="mailto:${escapeHtml(a.customerEmail)}" style="color:#059669;">${escapeHtml(a.customerEmail)}</a></td></tr>
-<tr><td style="padding:4px 0;color:#6B7280;">Phone</td><td style="padding:4px 0;"><a href="tel:${escapeHtml(a.customerPhone || '')}" style="color:#059669;">${escapeHtml(a.customerPhone || '—')}</a></td></tr>
+<tr><td style="padding:4px 0;color:#6B7280;">Phone</td><td style="padding:4px 0;">${a.customerPhone ? `<a href="tel:${escapeHtml(a.customerPhone)}" style="color:#059669;">${escapeHtml(a.customerPhone)}</a>` : 'Not provided — contact by email/chat'}</td></tr>
 <tr><td style="padding:4px 0;color:#6B7280;">Status</td><td style="padding:4px 0;font-weight:600;text-transform:capitalize;">${escapeHtml(a.status)}</td></tr>
 </table>
 ${summaryTable(a)}

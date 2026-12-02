@@ -5,7 +5,10 @@ Sitio web (Next.js 16) + sistema de gestión interno con MySQL.
 ## Qué incluye
 
 **Sitio público**
-- Reserva online en 3 pasos con precios y disponibilidad en vivo (desde la base de datos).
+- **Fast booking** (modal en todo el sitio y página `/book`): ZIP → vehículo y paquete → primer horario libre ya seleccionado → nombre, correo y dirección (teléfono opcional). Precios y disponibilidad en vivo desde la base de datos.
+- **Contacto sin teléfono**: chatbot ("Chat with us"), reserva online y correo. El chatbot lleva a la reserva con un clic.
+- **Solo Greater Seattle, WA**: el ZIP se valida en el navegador y en el servidor (por ejemplo, Nueva York se rechaza con un mensaje claro).
+- **Páginas por zona**: `/locations` (mapa + verificador de ZIP) y 31 páginas `/locations/wa/<ciudad>` con barrios, ZIPs, precios, mapa y FAQ. Las ciudades se editan en `src/data/locations.ts`.
 - Confirmación por correo: la cita queda *Pendiente* y el cliente recibe un enlace para confirmarla (vigente 72 h). Al confirmar pasa a *Confirmada*, se crea el evento en **Google Calendar** y se envía el correo final con botón "Añadir a mi Google Calendar".
 - Un mismo correo puede reservar las veces que quiera (los clientes se agrupan por correo, sin bloquear).
 - Protección contra errores: precios recalculados en el servidor, horarios ocupados bloqueados según la duración del paquete (sin doble reserva, incluso con dos clientes a la vez), validación de datos, límite de intentos, campo trampa anti-bots, y si la base de datos falla la solicitud se envía por correo para no perder el cliente.
@@ -54,3 +57,27 @@ Usa la API transaccional de Brevo (`BREVO_API_KEY`). El remitente (`EMAIL_SENDER
 - `src/app/admin/` — panel de administración.
 - `src/proxy.ts` — protege `/admin` y `/api/admin` (en Next 16 *middleware* se llama *proxy*).
 - `src/data/*.json` — catálogo de respaldo si la base de datos no está disponible.
+
+## Pruebas (booking paso a paso + correos)
+
+La prueba de punta a punta recorre el flujo real en un navegador (Playwright), con capturas de cada paso, y verifica los correos sin enviarlos de verdad:
+
+```bash
+npm run mock:email
+```
+
+En otra terminal, arranca la app apuntando los correos al simulador:
+
+```bash
+BREVO_API_KEY=test BREVO_API_URL=http://localhost:4010/v3/smtp/email BOOKING_RATE_LIMIT=100 npm run dev
+```
+
+Y en una tercera:
+
+```bash
+npm run test:e2e
+```
+
+Comprueba: portada sin teléfono, chat → reserva, rechazo de ZIP de Nueva York, selección de servicio, horarios reales, envío, correo de confirmación (enlace, código, sin teléfono), aviso al equipo, confirmación desde el enlace, correo de "cita confirmada" con enlace a Google Calendar, reserva completa en móvil, imposibilidad de reservar dos veces el mismo horario y ausencia de errores de JavaScript. Las capturas y `report.json` quedan en `e2e-results/`; los correos en `.email-outbox/`.
+
+Investigación de competencia y recomendaciones de SEO: [`docs/competencia-y-seo.md`](docs/competencia-y-seo.md).

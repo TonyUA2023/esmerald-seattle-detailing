@@ -36,18 +36,20 @@ export const timeSchema = z
 
 export const publicBookingSchema = z.object({
   firstName: trimmed(100).min(1, 'First name is required.'),
-  lastName: trimmed(100).min(1, 'Last name is required.'),
+  lastName: trimmed(100).optional().default(''),
   email: emailSchema,
-  phone: phoneSchema,
+  /** optional: we work by email + chat, the phone only helps on the day of service */
+  phone: z.union([phoneSchema, z.literal('')]).optional().default(''),
   address: trimmed(255).min(5, 'Service address is required.'),
+  zip: z.string().trim().regex(/^\d{5}$/, 'Please enter a valid 5-digit ZIP code.'),
   notes: trimmed(2000).optional().default(''),
   packageId: trimmed(80).min(1, 'Please select a package.'),
   vehicleSize: trimmed(64).min(1, 'Please select a vehicle size.'),
   addons: z.array(trimmed(80)).max(30).optional().default([]),
   date: dateSchema,
   time: timeSchema,
-  hasWaterAccess: z.boolean(),
-  hasPowerAccess: z.boolean(),
+  hasWaterAccess: z.boolean().optional().default(false),
+  hasPowerAccess: z.boolean().optional().default(false),
   /** honeypot — must stay empty */
   website: z.string().optional().default(''),
 });

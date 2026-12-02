@@ -3,6 +3,8 @@ import HomeClient from './HomeClient';
 import { getCatalog } from '@/lib/server/catalog';
 import { JsonLd, businessJsonLd, websiteJsonLd } from '@/lib/seo';
 import { minPrice } from '@/lib/catalog-types';
+import FaqSection from '@/components/FaqSection';
+import { generalFaqs } from '@/lib/faq';
 
 // Re-rendered at most every 5 minutes; admin price changes revalidate it immediately.
 export const revalidate = 300;
@@ -10,7 +12,7 @@ export const revalidate = 300;
 export async function generateMetadata(): Promise<Metadata> {
   const catalog = await getCatalog();
   const from = catalog.packages.length ? Math.min(...catalog.packages.map(minPrice)) : null;
-  const description = `Top-rated mobile car detailing in Seattle, Bellevue, Redmond & Kirkland. Interior deep cleaning, paint decontamination & wax done at your home or office${from ? ` — packages from $${from}` : ''}. Book online in 60 seconds.`;
+  const description = `Mobile car detailing in Seattle, Bellevue, Redmond, Kirkland & the Greater Seattle area. Interior deep cleaning, paint decontamination & wax at your home or office${from ? ` — from $${from}` : ''}. Book online in 60 seconds.`;
   return {
     title: { absolute: 'Mobile Car Detailing Seattle & Bellevue | Esmerald Apex' },
     description,
@@ -36,7 +38,9 @@ export default async function Home() {
   return (
     <>
       <JsonLd data={[businessJsonLd(catalog), websiteJsonLd()]} />
-      <HomeClient catalog={catalog} />
+      <HomeClient catalog={catalog}>
+        <FaqSection items={generalFaqs(catalog)} />
+      </HomeClient>
     </>
   );
 }

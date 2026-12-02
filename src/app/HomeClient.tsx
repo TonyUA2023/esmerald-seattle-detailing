@@ -6,7 +6,9 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { motion, AnimatePresence, Variants } from 'framer-motion';
 import { Clock, Shield, CheckCircle2, Star, MapPin, Mail, Phone, MessageSquare, Droplets, Sparkles, Car, Menu, X, Check, Maximize, DoorOpen, Disc, Wind, Layers, Home as HomeIcon } from 'lucide-react';
-import { useForm } from 'react-hook-form';
+import FastBooking from '@/components/FastBooking';
+import { locations } from '@/data/locations';
+import { openChat } from '@/lib/ui-events';
 import styles from './page.module.css';
 import dynamic from 'next/dynamic';
 import type { Catalog } from '@/lib/catalog-types';
@@ -24,7 +26,7 @@ const fadeUp: Variants = {
 
 
 
-export default function HomeClient({ catalog }: { catalog: Catalog }) {
+export default function HomeClient({ catalog, children }: { catalog: Catalog; children?: React.ReactNode }) {
   const sizes = catalog.vehicleSizes;
   const priceOf = (pkgSlug: string, sizeSlug: string) => catalog.packages.find((p) => p.slug === pkgSlug)?.prices[sizeSlug];
   const renderPriceRows = (pkgSlug: string) => (
@@ -37,7 +39,6 @@ export default function HomeClient({ catalog }: { catalog: Catalog }) {
       ))}
     </div>
   );
-  const { register, handleSubmit } = useForm();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [fullDetailSize, setFullDetailSize] = useState<string>(catalog.vehicleSizes[0]?.slug ?? 'sedan');
@@ -58,32 +59,6 @@ export default function HomeClient({ catalog }: { catalog: Catalog }) {
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
-
-  const [isSubmittingQuote, setIsSubmittingQuote] = useState(false);
-
-  const onSubmit = async (data: any) => {
-    setIsSubmittingQuote(true);
-    try {
-      const response = await fetch('/api/quote', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(data),
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to send quote request');
-      }
-
-      alert("Quote Request Sent! We will contact you shortly to provide your custom quote.");
-    } catch (err) {
-      console.error('Error submitting quote:', err);
-      alert("Something went wrong. Please try again or call us directly.");
-    } finally {
-      setIsSubmittingQuote(false);
-    }
-  };
 
   const scrollTo = (id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
@@ -114,7 +89,7 @@ export default function HomeClient({ catalog }: { catalog: Catalog }) {
             variants={fadeUp}
             className={styles.heroContent}
           >
-            <p className={styles.heroEyebrow}>Seattle · Bellevue · Kirkland · Redmond</p>
+            <p className={styles.heroEyebrow}>Seattle · Eastside · Greater Seattle, WA</p>
 
             <h1 className={styles.heroTitle}>
               Seattle's Premier<br />
@@ -125,15 +100,15 @@ export default function HomeClient({ catalog }: { catalog: Catalog }) {
             <div className={styles.heroDivider}></div>
 
             <p className={styles.heroSubtitle}>
-              Expert hand car wash, interior &amp; exterior detailing, and ceramic coating — brought directly to your home or office anywhere in the Seattle metro area.
+              Expert hand car wash, interior &amp; exterior detailing and paint protection — brought to your home or office anywhere in the Greater Seattle area. Book online in about 60 seconds.
             </p>
             
             <div className={styles.heroCtaGroup}>
               <button onClick={() => openBooking()} className={styles.heroBtnPrimary}>
                 Book My Service
               </button>
-              <button onClick={() => scrollTo('services')} className={styles.heroBtnSecondary}>
-                View Services
+              <button onClick={openChat} className={styles.heroBtnSecondary}>
+                Chat With Us
               </button>
             </div>
             
@@ -285,7 +260,7 @@ export default function HomeClient({ catalog }: { catalog: Catalog }) {
                 <div className={styles.sigPriceDisplay}>
                   <span className={styles.sigPriceLabel}>Investment:</span>
                   <span className={styles.sigPriceValue}>
-                    {priceOf('premium-full-detail', fullDetailSize) !== undefined ? `$${priceOf('premium-full-detail', fullDetailSize)}` : 'Call us'}
+                    {priceOf('premium-full-detail', fullDetailSize) !== undefined ? `$${priceOf('premium-full-detail', fullDetailSize)}` : 'See prices'}
                   </span>
                 </div>
               </div>
@@ -650,72 +625,16 @@ export default function HomeClient({ catalog }: { catalog: Catalog }) {
         </div>
 
         <div style={{ textAlign: 'center' }}>
-          <button onClick={() => scrollTo('booking')} className={styles.reviewWriteButton}>
-            Write a Review
+          <button onClick={() => openBooking()} className={styles.reviewWriteButton}>
+            Book Your Detail
           </button>
         </div>
       </section>
 
-      {/* 8. QUOTE FORM */}
+      {/* 8. FAST BOOKING (inline) */}
       <section id="booking" className={styles.quoteSection}>
-        <div className={styles.quoteContainer}>
-          <div className={styles.quoteInfo}>
-            <span className={styles.sectionTag}>Fast Estimate</span>
-            <h2 className={styles.quoteTitle}>Not sure what you need? Get a quick quote in 60 seconds</h2>
-            <p className={styles.quoteSubtitle}>We will recommend the perfect package based on your vehicle size and condition. No upselling, just honest, transparent pricing.</p>
-          </div>
-          
-          <div className={styles.quoteFormCard}>
-            <form onSubmit={handleSubmit(onSubmit)}>
-              <div className={styles.formRow}>
-                <div className={styles.formGroupQuote}>
-                  <label>First Name <span className={styles.required}>*</span></label>
-                  <input {...register("firstName", { required: true })} className={styles.formQuoteControl} placeholder="John" />
-                </div>
-                <div className={styles.formGroupQuote}>
-                  <label>Last Name <span className={styles.required}>*</span></label>
-                  <input {...register("lastName", { required: true })} className={styles.formQuoteControl} placeholder="Doe" />
-                </div>
-              </div>
-              
-              <div className={styles.formGroupQuote}>
-                <label>Phone <span className={styles.required}>*</span></label>
-                <input type="tel" {...register("phone", { required: true })} className={styles.formQuoteControl} placeholder="(774) 747-7215" />
-              </div>
-              
-              <div className={styles.formGroupQuote}>
-                <label>Email <span className={styles.required}>*</span></label>
-                <input type="email" {...register("email", { required: true })} className={styles.formQuoteControl} placeholder="john@example.com" />
-              </div>
-              
-              <div className={styles.formGroupQuote}>
-                <label>How should we contact you? <span className={styles.required}>*</span></label>
-                <div className={styles.checkboxGroup}>
-                  <label className={styles.checkboxLabelNative}>
-                    <input type="checkbox" {...register("contactCall")} value="CALL" />
-                    <span>CALL</span>
-                  </label>
-                  <label className={styles.checkboxLabelNative}>
-                    <input type="checkbox" {...register("contactEmail")} value="EMAIL" />
-                    <span>EMAIL</span>
-                  </label>
-                  <label className={styles.checkboxLabelNative}>
-                    <input type="checkbox" {...register("contactSms")} value="SMS" />
-                    <span>SMS</span>
-                  </label>
-                </div>
-              </div>
-              
-              <div className={styles.formGroupQuote}>
-                <label>Tell us about your vehicle <span className={styles.required}>*</span></label>
-                <textarea {...register("vehicleDetails", { required: true })} className={styles.formQuoteTextarea} placeholder="Year, Make, Model, Condition, and Service"></textarea>
-              </div>
-              
-              <button type="submit" className={styles.quoteSubmitBtn} disabled={isSubmittingQuote} style={{ opacity: isSubmittingQuote ? 0.8 : 1, cursor: isSubmittingQuote ? 'not-allowed' : 'pointer' }}>
-                {isSubmittingQuote ? 'SENDING...' : 'GET MY QUOTE'}
-              </button>
-            </form>
-          </div>
+        <div style={{ maxWidth: 720, margin: '0 auto', padding: '0 16px', width: '100%' }}>
+          <FastBooking catalog={catalog} variant="inline" />
         </div>
       </section>
 
@@ -728,7 +647,8 @@ export default function HomeClient({ catalog }: { catalog: Catalog }) {
             We <span className={styles.areaTitleAccent}>come to you</span>
           </h2>
           <p className={styles.areaSubtitle}>
-            Serving Seattle, Bellevue, Kirkland, Redmond, Renton, Tacoma and surrounding areas.
+            We serve the Greater Seattle area only — {locations.length} cities across King, Snohomish &amp; Pierce counties.{' '}
+            <Link href="/locations" style={{ textDecoration: 'underline' }}>Find your city</Link>
           </p>
         </div>
         {/* Full-width map */}
@@ -797,8 +717,29 @@ export default function HomeClient({ catalog }: { catalog: Catalog }) {
               </p>
             </div>
           </div>
+
+          <nav aria-label="All service areas" style={{ marginTop: '2.5rem', textAlign: 'center' }}>
+            <h3 style={{ fontSize: '1.1rem', marginBottom: '1rem' }}>Mobile detailing near you</h3>
+            <ul style={{ listStyle: 'none', display: 'flex', flexWrap: 'wrap', gap: '0.5rem', justifyContent: 'center', padding: 0 }}>
+              {locations.map((l) => (
+                <li key={l.city}>
+                  <Link
+                    href={`/locations/wa/${l.city}`}
+                    style={{ display: 'inline-block', padding: '0.45rem 0.9rem', borderRadius: 999, border: '1px solid var(--color-border)', fontSize: '0.9rem', fontWeight: 500 }}
+                  >
+                    {l.cityName}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <p style={{ marginTop: '1rem', fontSize: '0.85rem', color: 'var(--color-text-muted)' }}>
+              We serve Washington State only — we don’t have teams in other states.
+            </p>
+          </nav>
         </div>
       </section>
+
+      {children}
 
       <Footer onOpenBooking={() => openBooking()} />
 

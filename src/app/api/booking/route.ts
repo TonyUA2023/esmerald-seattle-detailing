@@ -7,6 +7,7 @@ import { HttpError, errorResponse } from '@/lib/server/http';
 import { clientIp, rateLimit } from '@/lib/server/rate-limit';
 import { publicBookingSchema, type PublicBookingInput } from '@/lib/server/validation';
 import { getFallbackCatalog } from '@/lib/catalog-types';
+import { checkServiceArea } from '@/lib/service-area';
 
 const WATER_YES = 'Spigot connection on site';
 const WATER_NO = 'Van pure-water tanks';
@@ -55,13 +56,14 @@ async function emailOnlyFallback(input: PublicBookingInput) {
     replyTo: { email: input.email, name: appt.customerName },
   });
   if (!result.ok) {
-    throw new HttpError(503, 'We could not process your booking right now. Please call us or try again in a few minutes.');
+    throw new HttpError(503, 'We could not process your booking right now. Please try again in a few minutes or chat with us on our website.');
   }
   return NextResponse.json({ success: true, mode: 'manual' });
 }
 
 export async function POST(request: Request) {
-  const limit = rateLimit(`booking:${clientIp(request)}`, 6, 10 * 60 * 1000);
+  // Anti-spam: bookings per IP per 10 minutes (raise BOOKING_RATE_LIMIT only for automated tests).
+  const limit = rateLimit(`booking:${clientIp(request)}`, Number(process.env.BOOKING_RATE_LIMIT) || 6, 10 * 60 * 1000);
   if (!limit.ok) {
     return NextResponse.json(
       { error: `Too many booking attempts. Please try again in ${Math.ceil(limit.retryAfter / 60)} minute(s).` },
@@ -82,6 +84,18 @@ export async function POST(request: Request) {
 
   // Honeypot: bots fill hidden fields. Pretend success, store nothing.
   if (input.website) return NextResponse.json({ success: true, mode: 'verify' });
+
+  // We only serve the Greater Seattle area (e.g. New York requests are refused politely).
+  const area = checkServiceArea(input.zip);
+  if (!area.ok) {
+    return NextResponse.json({ error: area.message, code: 'OUT_OF_AREA', fields: { zip: area.message } }, { status: 422 });
+  }
+  // Store a complete address: "123 Pine St, Seattle, WA 98101"
+  if (!input.address.includes(area.zip)) {
+    const hasCity = new RegExp(`,\\s*${area.city}\\b`, 'i').test(input.address);
+    const cityPart = area.citySlug && !hasCity ? `, ${area.city}` : '';
+    input.address = `${input.address}${cityPart}, WA ${area.zip}`.slice(0, 255);
+  }
 
   if (!isDbConfigured()) return emailOnlyFallback(input).catch(errorResponse);
 

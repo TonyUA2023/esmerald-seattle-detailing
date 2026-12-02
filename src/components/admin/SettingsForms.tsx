@@ -109,3 +109,35 @@ export function PasswordForm() {
     </form>
   );
 }
+
+/** Sends real sample emails (confirmation request + confirmed) through Brevo. */
+export function TestEmailForm({ defaultTo }: { defaultTo: string }) {
+  const toast = useToast();
+  const [to, setTo] = useState(defaultTo);
+  const [sending, setSending] = useState(false);
+
+  async function send(e: React.FormEvent) {
+    e.preventDefault();
+    setSending(true);
+    try {
+      await adminFetch('/api/admin/test-email', { method: 'POST', body: { to } });
+      toast.show('success', `Se enviaron 2 correos de prueba a ${to}. Revisa la bandeja de entrada (y spam).`);
+    } catch (err) {
+      toast.show('error', errorMessage(err));
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <form className={s.form} onSubmit={send}>
+      <Field label="Enviar correos de prueba a" hint="Envía el correo de confirmación y el de cita confirmada tal como los recibe un cliente.">
+        <input className={s.input} type="email" value={to} onChange={(e) => setTo(e.target.value)} required />
+      </Field>
+      <div className={s.formActions}>
+        <button type="submit" className={`${s.btn} ${s.btnSecondary}`} disabled={sending}>{sending ? 'Enviando…' : 'Enviar correos de prueba'}</button>
+      </div>
+      {toast.node}
+    </form>
+  );
+}

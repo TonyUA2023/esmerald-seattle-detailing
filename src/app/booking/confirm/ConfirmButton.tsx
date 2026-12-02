@@ -9,8 +9,8 @@ type Result = 'confirmed' | 'already_confirmed' | 'expired' | 'cancelled' | 'slo
 const MESSAGES: Record<Result, { text: string; tone: 'success' | 'warning' | 'error' }> = {
   confirmed: { text: 'Your appointment is confirmed! A confirmation email is on its way.', tone: 'success' },
   already_confirmed: { text: 'This appointment was already confirmed. See you soon!', tone: 'success' },
-  expired: { text: 'This confirmation link expired. Please book again or call us.', tone: 'warning' },
-  slot_taken: { text: 'Sorry — this time slot was taken while the link was pending. Please book a new time or call us.', tone: 'warning' },
+  expired: { text: 'This confirmation link expired. Please book again or chat with us.', tone: 'warning' },
+  slot_taken: { text: 'Sorry — this time slot was taken while the link was pending. Please book a new time or chat with us.', tone: 'warning' },
   cancelled: { text: 'This appointment was cancelled. Please book a new appointment.', tone: 'warning' },
   invalid: { text: 'This confirmation link is invalid.', tone: 'error' },
   error: { text: 'Something went wrong. Please try again in a moment.', tone: 'error' },
@@ -46,7 +46,7 @@ export default function ConfirmButton({ token, calendarUrl }: { token: string; c
         {ok ? (
           <a className={styles.btn} href={calendarUrl} target="_blank" rel="noopener noreferrer">Add to my Google Calendar</a>
         ) : (
-          <Link className={styles.btn} href="/services">Book a new appointment</Link>
+          <Link className={styles.btn} href="/book">Book a new appointment</Link>
         )}
         <Link className={styles.btnSecondary} href="/">Back to home</Link>
       </>
