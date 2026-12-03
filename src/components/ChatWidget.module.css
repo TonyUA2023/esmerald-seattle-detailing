@@ -469,3 +469,9 @@
 .resetBtn:hover {
   color: #71717a;
 }
+
+/* Lift the chat button above the sticky mobile "Book now" bar */
+.chatWidgetWrapper { transition: bottom 0.25s ease; }
+@media (max-width: 640px) {
+  :global(html[data-bookbar='on']) .chatWidgetWrapper { bottom: 84px; }
+}

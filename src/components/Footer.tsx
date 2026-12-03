@@ -36,7 +36,8 @@ export default function Footer({ onOpenBooking }: FooterProps) {
         <div className={styles.footerBrand}>
           <Link href="/" className={styles.footerLogoContainer}>
             <Image 
-              src="/logo/logo.png" 
+              src="/logo/logo.png"
+            style={{ width: 'auto' }} 
               alt="Esmerald Apex Mobile Detailing Logo" 
               width={48} 
               height={48} 

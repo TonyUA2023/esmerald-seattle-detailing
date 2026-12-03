@@ -273,7 +273,7 @@ export default function FastBooking({
 
   // ---------------------------------------------------------------- render
   return (
-    <div ref={rootRef} className={`${styles.root} ${variant === 'modal' ? styles.inModal : styles.inline}`}>
+    <div ref={rootRef} data-fastbooking={variant} className={`${styles.root} ${variant === 'modal' ? styles.inModal : styles.inline}`}>
       <header className={styles.header}>
         {step !== 'done' && (
           <p className={styles.stepText}>

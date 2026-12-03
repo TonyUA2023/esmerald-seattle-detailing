@@ -1,0 +1,66 @@
+.bar {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 900;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    background: rgba(255, 255, 255, 0.97);
+    backdrop-filter: blur(8px);
+    border-top: 1px solid #e5e7eb;
+    box-shadow: 0 -6px 20px rgba(17, 24, 39, 0.08);
+    transform: translateY(110%);
+    transition: transform 0.25s ease;
+    font-family: var(--font-body), system-ui, sans-serif;
+  }
+  .show {
+    transform: translateY(0);
+  }
+  .text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .text strong {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #111827;
+  }
+  .star {
+    color: #f59e0b;
+  }
+  .text span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.75rem;
+    color: #4b5563;
+    white-space: nowrap;
+  }
+  .text span svg {
+    color: #059669;
+  }
+  .btn {
+    flex-shrink: 0;
+    background: #059669;
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    padding: 12px 22px;
+    min-height: 46px;
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+}

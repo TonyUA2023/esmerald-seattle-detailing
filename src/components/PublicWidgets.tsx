@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import ChatWidget from './ChatWidget';
+import MobileBookBar from './MobileBookBar';
 import { OPEN_BOOKING_EVENT, type OpenBookingDetail } from '@/lib/ui-events';
 
 const BookingModal = dynamic(() => import('./BookingModal'), { ssr: false });
@@ -36,6 +37,7 @@ export default function PublicWidgets() {
   return (
     <>
       <ChatWidget />
+      {!booking && !pathname.startsWith('/book') && <MobileBookBar />}
       {booking && (
         <BookingModal
           isOpen

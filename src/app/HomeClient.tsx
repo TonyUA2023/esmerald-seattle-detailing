@@ -11,6 +11,7 @@ import { locations } from '@/data/locations';
 import { openChat } from '@/lib/ui-events';
 import styles from './page.module.css';
 import dynamic from 'next/dynamic';
+import { GOOGLE_RATING, GOOGLE_REVIEW_COUNT, GOOGLE_REVIEWS_URL } from '@/lib/trust';
 import { bookablePackages, flattenFeatures, type Catalog, catalogFromPrice } from '@/lib/catalog-types';
 
 import Header from '@/components/Header';
@@ -28,9 +29,6 @@ const fadeUp: Variants = {
 
 const HERO_SLUGS = ['seattle', 'bellevue', 'redmond', 'kirkland', 'renton', 'bothell', 'lynnwood', 'everett', 'tacoma'];
 const HERO_CITIES = HERO_SLUGS.map((slug) => locations.find((l) => l.city === slug)).filter((l): l is NonNullable<typeof l> => Boolean(l));
-const GOOGLE_RATING = process.env.NEXT_PUBLIC_GOOGLE_RATING || '';
-const GOOGLE_REVIEW_COUNT = process.env.NEXT_PUBLIC_GOOGLE_REVIEW_COUNT || '';
-const GOOGLE_REVIEWS_URL = process.env.NEXT_PUBLIC_GOOGLE_BUSINESS_URL || '';
 
 export default function HomeClient({ catalog, children }: { catalog: Catalog; children?: React.ReactNode }) {
   const sizes = catalog.vehicleSizes;
@@ -137,10 +135,10 @@ export default function HomeClient({ catalog, children }: { catalog: Catalog; ch
                 href={GOOGLE_REVIEWS_URL || '#reviews'}
                 target={GOOGLE_REVIEWS_URL ? '_blank' : undefined}
                 rel="noopener noreferrer"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginTop: 14, color: '#fff', fontWeight: 600, fontSize: '0.95rem' }}
+                className={styles.heroRatingLink}
               >
-                <span style={{ color: '#FBBF24', letterSpacing: 2 }}>★★★★★</span>
-                {GOOGLE_RATING} on Google{GOOGLE_REVIEW_COUNT ? ` · ${GOOGLE_REVIEW_COUNT}+ reviews` : ''}
+                <span className={styles.heroRatingStars} aria-hidden>★★★★★</span>
+                <span><strong>{GOOGLE_RATING}</strong> on Google{GOOGLE_REVIEW_COUNT ? ` · ${GOOGLE_REVIEW_COUNT} reviews` : ''}</span>
               </a>
             )}
 
@@ -166,23 +164,52 @@ export default function HomeClient({ catalog, children }: { catalog: Catalog; ch
       <div className={styles.trustStrip}>
         <div className={styles.trustStripInner}>
           <div className={styles.trustItem}>
-            <Star size={14} />
-            <span>Book Online in 60 Seconds</span>
-          </div>
-          <div className={styles.trustItem}>
-            <Car size={14} />
-            <span>Interior & Exterior</span>
-          </div>
-          <div className={styles.trustItem}>
-            <HomeIcon size={14} />
-            <span>At Your Location</span>
-          </div>
-          <div className={styles.trustItem}>
             <Shield size={14} />
             <span>Pay After the Service</span>
           </div>
+          <div className={styles.trustItem}>
+            <CheckCircle2 size={14} />
+            <span>Flat Prices, Shown Upfront</span>
+          </div>
+          <div className={styles.trustItem}>
+            <Droplets size={14} />
+            <span>We Bring Water &amp; Power</span>
+          </div>
+          <div className={styles.trustItem}>
+            <Sparkles size={14} />
+            <span>Showroom Shine Guarantee</span>
+          </div>
         </div>
       </div>
+
+      {/* HOW IT WORKS */}
+      <section className={styles.howSection} aria-labelledby="how-title">
+        <span className={styles.sectionTag}>How it works</span>
+        <h2 id="how-title" className={styles.howTitle}>Booked in a minute. Done in your driveway.</h2>
+        <ol className={styles.howSteps}>
+          <li>
+            <span className={styles.howNum}>1</span>
+            <div>
+              <h3>Pick your detail</h3>
+              <p>Choose a package and see the exact price for your vehicle. No deposit, no card needed.</p>
+            </div>
+          </li>
+          <li>
+            <span className={styles.howNum}>2</span>
+            <div>
+              <h3>Confirm by email</h3>
+              <p>We email you a link to confirm your time, plus a reminder before we arrive.</p>
+            </div>
+          </li>
+          <li>
+            <span className={styles.howNum}>3</span>
+            <div>
+              <h3>We come to you</h3>
+              <p>We arrive with our own water and power. You pay only after you have seen the result.</p>
+            </div>
+          </li>
+        </ol>
+      </section>
 
       {/* 2. INTRO VALUE PROPOSITIONS */}
       <section className={styles.introValueSection}>
@@ -583,9 +610,9 @@ export default function HomeClient({ catalog, children }: { catalog: Catalog; ch
           <span className={styles.sectionTag}>Testimonials</span>
           <h2 className={styles.reviewsTitle}>Highly Rated by Seattle Car Owners</h2>
           <div className={styles.reviewsRatingContainer}>
-            <div className={styles.reviewsRatingLarge}>4.9</div>
+            <div className={styles.reviewsRatingLarge}>{GOOGLE_RATING}</div>
             <div className={styles.reviewsStarsLarge}>★★★★★</div>
-            <div className={styles.reviewsCount}>Based on 88 Google Reviews</div>
+            <div className={styles.reviewsCount}>Based on {GOOGLE_REVIEW_COUNT} Google Reviews</div>
           </div>
         </div>
 
@@ -625,6 +652,13 @@ export default function HomeClient({ catalog, children }: { catalog: Catalog; ch
         </div>
 
         <div style={{ textAlign: 'center' }}>
+          {GOOGLE_REVIEWS_URL && (
+            <p style={{ marginBottom: 16 }}>
+              <a href={GOOGLE_REVIEWS_URL} target="_blank" rel="noopener noreferrer" className={styles.reviewsGoogleLink}>
+                Read all {GOOGLE_REVIEW_COUNT} reviews on Google →
+              </a>
+            </p>
+          )}
           <button onClick={() => openBooking()} className={styles.reviewWriteButton}>
             Book Your Detail
           </button>

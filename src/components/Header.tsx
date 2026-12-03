@@ -33,6 +33,7 @@ export default function Header({ onOpenBooking }: HeaderProps) {
         <Link href="/" className={styles.logo} title="Esmerald Apex Mobile Detailing">
           <Image
             src="/logo/logo.png"
+            style={{ width: 'auto' }}
             alt="Esmerald Apex Mobile Detailing Logo"
             width={40}
             height={40}

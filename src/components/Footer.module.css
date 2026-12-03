@@ -239,3 +239,7 @@
     gap: 0.5rem;
   }
 }
+
+@media (max-width: 768px) {
+  .footerCtaBtn { white-space: normal; max-width: 340px; letter-spacing: 0.5px; padding: 0.9rem 1.5rem; }
+}
