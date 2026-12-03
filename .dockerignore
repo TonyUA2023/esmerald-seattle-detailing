@@ -15,7 +15,6 @@ e2e-results
 npm-debug.log*
 *.tsbuildinfo
 Dockerfile
-docker-compose*.yml
 .dockerignore
 README.md
 docs

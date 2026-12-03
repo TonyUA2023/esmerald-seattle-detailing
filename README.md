@@ -59,11 +59,7 @@ docker build -t esmerald-detailing --build-arg NEXT_PUBLIC_SITE_URL=https://esme
 docker run -d -p 3000:3000 --env-file .env.production --name esmerald esmerald-detailing
 ```
 
-Con MySQL incluido (VPS): completa `.env` (incluye `MYSQL_PASSWORD` y `MYSQL_ROOT_PASSWORD`) y ejecuta:
-
-```bash
-docker compose up -d --build
-```
+**Coolify**: Build Pack = **Dockerfile**, puerto 3000. La base de datos se crea aparte como recurso MySQL del mismo proyecto y su URL interna va en `DATABASE_URL`.
 
 ### Google Calendar
 Usa una cuenta de servicio (sin pantallas de OAuth). Los pasos están en `.env.example`. Lo esencial: compartir el calendario del negocio con el correo de la cuenta de servicio con permiso **"Hacer cambios en eventos"**.
