@@ -127,7 +127,7 @@ export default async function LocationPage({ params }: Props) {
           <div className={styles.priceGrid}>
             {catalog.packages.map((p) => (
               <article key={p.slug} className={`${styles.priceCard} ${p.featured ? styles.priceCardFeatured : ''}`}>
-                <h3>{p.name}</h3>
+                <h3><Link href={`/services/${p.slug}`}>{p.name}</Link></h3>
                 <p>{p.description}</p>
                 <ul className={styles.priceRows}>
                   {catalog.vehicleSizes.filter((z) => p.prices[z.slug] !== undefined).map((z) => (

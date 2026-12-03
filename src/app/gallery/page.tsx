@@ -115,26 +115,26 @@ export default function GalleryPage() {
 
       <section className={styles.hero}>
         <div className={styles.heroBgImageWrapper}>
-          <Image 
-            src="/imagenes/34.png" 
-            alt="Mobile detailing gallery Seattle — car detailing portfolio" 
-            fill 
-            sizes="100vw" 
-            style={{ objectFit: 'cover', objectPosition: 'center' }} 
-            priority 
+          <Image
+            src="/imagenes/34.png"
+            alt="Mobile detailing gallery Seattle — car detailing portfolio"
+            fill
+            sizes="100vw"
+            style={{ objectFit: 'cover', objectPosition: 'center' }}
+            priority
           />
           <div className={styles.heroOverlay}></div>
         </div>
 
         <div className={styles.heroContainer}>
-          <motion.div 
+          <motion.div
             initial="hidden"
             animate="visible"
             variants={fadeUp}
           >
             <p className={styles.heroEyebrow}>Seattle · Bellevue · Kirkland · Redmond</p>
             <h1 className={styles.heroTitle}>
-              Our Detailing <span className={styles.heroAccent}>Gallery</span>
+              Before &amp; After <span className={styles.heroAccent}>Car Detailing</span> in Seattle
             </h1>
             <div className={styles.heroDivider}></div>
             <p className={styles.heroSubtitle}>
@@ -149,21 +149,21 @@ export default function GalleryPage() {
         </div>
       </section>
 
-      <motion.section 
+      <motion.section
         className={styles.galleryGrid}
         initial="hidden"
         animate="visible"
         variants={staggerContainer}
       >
         {galleryData.map((item) => (
-          <motion.div 
-            key={item.id} 
+          <motion.div
+            key={item.id}
             className={styles.galleryItem}
             variants={fadeUp}
             onClick={openBooking}
           >
-            <Image 
-              src={item.image} 
+            <Image
+              src={item.image}
               alt={item.title}
               fill
               className={styles.image}
@@ -173,7 +173,7 @@ export default function GalleryPage() {
               <div className={styles.overlayContent}>
                 <h3 className={styles.overlayTitle}>{item.title}</h3>
                 <p className={styles.overlaySubtitle}>{item.subtitle}</p>
-                <button 
+                <button
                   className={styles.bookButton}
                   onClick={openBooking}
                 >
@@ -189,7 +189,7 @@ export default function GalleryPage() {
       <Footer onOpenBooking={() => openBooking()} />
 
       {isBookingOpen && (
-        <BookingModal 
+        <BookingModal
           isOpen={isBookingOpen}
           onClose={() => setIsBookingOpen(false)}
         />

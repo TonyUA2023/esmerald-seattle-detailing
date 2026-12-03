@@ -7,6 +7,7 @@ import { CheckCircle2, Clock, ArrowRight } from 'lucide-react';
 import styles from './services.module.css';
 import type { Catalog } from '@/lib/catalog-types';
 import dynamic from 'next/dynamic';
+import Link from 'next/link';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 
@@ -42,26 +43,26 @@ export default function ServicesClient({ catalog }: { catalog: Catalog }) {
 
       <section className={styles.hero}>
         <div className={styles.heroBgImageWrapper}>
-          <Image 
-            src="/hero_bg_new.png" 
-            alt="Mobile detailing services Seattle — professional hand wash and ceramic coating service" 
-            fill 
-            sizes="100vw" 
-            style={{ objectFit: 'cover', objectPosition: 'center' }} 
-            priority 
+          <Image
+            src="/hero_bg_new.png"
+            alt="Mobile detailing services Seattle — professional hand wash and ceramic coating service"
+            fill
+            sizes="100vw"
+            style={{ objectFit: 'cover', objectPosition: 'center' }}
+            priority
           />
           <div className={styles.heroOverlay}></div>
         </div>
 
         <div className={styles.heroContainer}>
-          <motion.div 
+          <motion.div
             initial="hidden"
             animate="visible"
             variants={fadeUp}
           >
             <p className={styles.heroEyebrow}>Seattle · Bellevue · Kirkland · Redmond</p>
             <h1 className={styles.heroTitle}>
-              Our Detailing <span className={styles.heroAccent}>Packages</span>
+              Mobile Car Detailing <span className={styles.heroAccent}>Services &amp; Prices</span> in Seattle, WA
             </h1>
             <div className={styles.heroDivider}></div>
             <p className={styles.heroSubtitle}>
@@ -76,25 +77,25 @@ export default function ServicesClient({ catalog }: { catalog: Catalog }) {
         </div>
       </section>
 
-      <motion.section 
+      <motion.section
         className={styles.grid}
         initial="hidden"
         animate="visible"
         variants={staggerContainer}
       >
         {catalog.packages.map((service) => (
-          <motion.div 
-            key={service.slug} 
+          <motion.div
+            key={service.slug}
             className={`${styles.card} ${service.featured ? styles.cardFeatured : ''}`}
             variants={fadeUp}
           >
             {service.featured && (
               <div className={styles.featuredBadge}>Most Popular</div>
             )}
-            
+
             <div className={styles.imageWrapper}>
-              <Image 
-                src={service.image || '/hero_bg_new.png'} 
+              <Image
+                src={service.image || '/hero_bg_new.png'}
                 alt={service.name}
                 fill
                 className={styles.image}
@@ -103,7 +104,7 @@ export default function ServicesClient({ catalog }: { catalog: Catalog }) {
 
             <div className={styles.content}>
               <span className={styles.tag}>{service.tag}</span>
-              <h2 className={styles.title}>{service.name}</h2>
+              <h2 className={styles.title}><Link href={`/services/${service.slug}`}>{service.name}</Link></h2>
               <p className={styles.description}>{service.description}</p>
 
               <div className={styles.priceStrip}>
@@ -154,8 +155,11 @@ export default function ServicesClient({ catalog }: { catalog: Catalog }) {
                   <Clock size={14} />
                   <span>Est. Time: {service.duration}</span>
                 </div>
-                <button 
-                  onClick={() => openBooking(service.slug)} 
+                <Link href={`/services/${service.slug}`} className={styles.duration} style={{ textDecoration: 'underline' }}>
+                  Details
+                </Link>
+                <button
+                  onClick={() => openBooking(service.slug)}
                   className={styles.bookButton}
                 >
                   Book This Package
@@ -170,7 +174,7 @@ export default function ServicesClient({ catalog }: { catalog: Catalog }) {
       <Footer onOpenBooking={() => openBooking('')} />
 
       {isBookingOpen && (
-        <BookingModal 
+        <BookingModal
           isOpen={isBookingOpen}
           onClose={() => setIsBookingOpen(false)}
           initialServiceId={preselectedServiceId}

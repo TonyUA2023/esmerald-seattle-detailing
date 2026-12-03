@@ -1,9 +1,14 @@
 import type { MetadataRoute } from 'next';
 import { locations } from '@/data/locations';
 import { SITE_URL } from '@/lib/site';
+import { getCatalog } from '@/lib/server/catalog';
 
-export default function sitemap(): MetadataRoute.Sitemap {
+// Regenerated with the catalog so new packages added in the admin panel get indexed.
+export const revalidate = 3600;
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
+  const catalog = await getCatalog();
 
   const staticRoutes: MetadataRoute.Sitemap = [
     {
@@ -41,6 +46,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
   ];
 
+  // One landing page per detailing package ("Signature Interior Detail in Seattle, WA")
+  const serviceRoutes: MetadataRoute.Sitemap = catalog.packages.map((p) => ({
+    url: `${SITE_URL}/services/${p.slug}`,
+    lastModified: now,
+    changeFrequency: 'weekly',
+    priority: 0.85,
+    ...(p.image ? { images: [`${SITE_URL}${p.image}`] } : {}),
+  }));
+
   // Local SEO landing pages
   const locationRoutes: MetadataRoute.Sitemap = locations.map((loc) => ({
     url: `${SITE_URL}/locations/${loc.state}/${loc.city}`,
@@ -49,5 +63,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: loc.region === 'Seattle' || loc.region === 'Eastside' ? 0.8 : 0.7,
   }));
 
-  return [...staticRoutes, ...locationRoutes];
+  return [...staticRoutes, ...serviceRoutes, ...locationRoutes];
 }

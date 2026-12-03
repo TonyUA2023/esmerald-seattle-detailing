@@ -11,7 +11,7 @@ import { locations } from '@/data/locations';
 import { openChat } from '@/lib/ui-events';
 import styles from './page.module.css';
 import dynamic from 'next/dynamic';
-import type { Catalog } from '@/lib/catalog-types';
+import { minPrice, type Catalog } from '@/lib/catalog-types';
 
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
@@ -26,8 +26,15 @@ const fadeUp: Variants = {
 
 
 
+const HERO_SLUGS = ['seattle', 'bellevue', 'redmond', 'kirkland', 'renton', 'bothell', 'lynnwood', 'everett', 'tacoma'];
+const HERO_CITIES = HERO_SLUGS.map((slug) => locations.find((l) => l.city === slug)).filter((l): l is NonNullable<typeof l> => Boolean(l));
+const GOOGLE_RATING = process.env.NEXT_PUBLIC_GOOGLE_RATING || '';
+const GOOGLE_REVIEW_COUNT = process.env.NEXT_PUBLIC_GOOGLE_REVIEW_COUNT || '';
+const GOOGLE_REVIEWS_URL = process.env.NEXT_PUBLIC_GOOGLE_BUSINESS_URL || '';
+
 export default function HomeClient({ catalog, children }: { catalog: Catalog; children?: React.ReactNode }) {
   const sizes = catalog.vehicleSizes;
+  const fromPrice = catalog.packages.length ? Math.min(...catalog.packages.map(minPrice)) : null;
   const priceOf = (pkgSlug: string, sizeSlug: string) => catalog.packages.find((p) => p.slug === pkgSlug)?.prices[sizeSlug];
   const renderPriceRows = (pkgSlug: string) => (
     <div className={styles.cardPricingList}>
@@ -71,19 +78,19 @@ export default function HomeClient({ catalog, children }: { catalog: Catalog; ch
       {/* 1. HERO SECTION */}
       <section id="hero" className={styles.hero}>
         <div className={styles.heroBgImageWrapper}>
-          <Image 
-            src="/hero_bg_new.png" 
-            alt="Mobile car detailing Seattle — professional hand wash and ceramic coating service" 
-            fill 
-            sizes="100vw" 
-            style={{ objectFit: 'cover', objectPosition: 'center' }} 
-            priority 
+          <Image
+            src="/hero_bg_new.png"
+            alt="Mobile car detailing Seattle — professional hand wash and ceramic coating service"
+            fill
+            sizes="100vw"
+            style={{ objectFit: 'cover', objectPosition: 'center' }}
+            priority
           />
           <div className={styles.heroOverlay}></div>
         </div>
-        
+
         <div className={styles.heroContainer}>
-          <motion.div 
+          <motion.div
             initial="hidden"
             animate="visible"
             variants={fadeUp}
@@ -92,17 +99,18 @@ export default function HomeClient({ catalog, children }: { catalog: Catalog; ch
             <p className={styles.heroEyebrow}>Seattle · Eastside · Greater Seattle, WA</p>
 
             <h1 className={styles.heroTitle}>
-              Seattle's Premier<br />
-              <span className={styles.heroAccent}>Mobile Detailing</span><br />
-              Service
+              Mobile Car<br />
+              <span className={styles.heroAccent}>Detailing</span><br />
+              in Seattle, WA
             </h1>
 
             <div className={styles.heroDivider}></div>
 
             <p className={styles.heroSubtitle}>
-              Expert hand car wash, interior &amp; exterior detailing and paint protection — brought to your home or office anywhere in the Greater Seattle area. Book online in about 60 seconds.
+              Full detail, interior detailing and exterior hand wash &amp; wax — done in your driveway, garage or office parking lot anywhere in the Greater Seattle area.{' '}
+              {fromPrice ? <>Packages from <strong>${fromPrice}</strong>. </> : null}Book online in about 60 seconds.
             </p>
-            
+
             <div className={styles.heroCtaGroup}>
               <button onClick={() => openBooking()} className={styles.heroBtnPrimary}>
                 Book My Service
@@ -111,11 +119,37 @@ export default function HomeClient({ catalog, children }: { catalog: Catalog; ch
                 Chat With Us
               </button>
             </div>
-            
+
             <div className={styles.heroGuaranteeBadge}>
               <Shield size={14} className={styles.heroGuaranteeShield} />
               <span>100% Free Booking &mdash; Pay After Service</span>
             </div>
+
+            {GOOGLE_RATING && (
+              <a
+                href={GOOGLE_REVIEWS_URL || '#reviews'}
+                target={GOOGLE_REVIEWS_URL ? '_blank' : undefined}
+                rel="noopener noreferrer"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginTop: 14, color: '#fff', fontWeight: 600, fontSize: '0.95rem' }}
+              >
+                <span style={{ color: '#FBBF24', letterSpacing: 2 }}>★★★★★</span>
+                {GOOGLE_RATING} on Google{GOOGLE_REVIEW_COUNT ? ` · ${GOOGLE_REVIEW_COUNT}+ reviews` : ''}
+              </a>
+            )}
+
+            <nav aria-label="Mobile detailing service areas" style={{ marginTop: 18 }}>
+              <span style={{ display: 'block', fontSize: '0.72rem', letterSpacing: '0.14em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.65)', marginBottom: 6 }}>
+                Mobile service areas
+              </span>
+              <ul style={{ listStyle: 'none', display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '4px 12px', padding: 0, margin: 0 }}>
+                {HERO_CITIES.map((c) => (
+                  <li key={c.city}>
+                    <Link href={`/locations/wa/${c.city}`} style={{ color: '#fff', fontSize: '0.9rem', opacity: 0.9 }}>{c.cityName}</Link>
+                  </li>
+                ))}
+                <li><Link href="/locations" style={{ color: '#6EE7B7', fontSize: '0.9rem', fontWeight: 600 }}>+{locations.length - HERO_CITIES.length} more</Link></li>
+              </ul>
+            </nav>
           </motion.div>
         </div>
       </section>
@@ -126,7 +160,7 @@ export default function HomeClient({ catalog, children }: { catalog: Catalog; ch
         <div className={styles.trustStripInner}>
           <div className={styles.trustItem}>
             <Star size={14} />
-            <span>#1 Rated in Seattle</span>
+            <span>Book Online in 60 Seconds</span>
           </div>
           <div className={styles.trustItem}>
             <Car size={14} />
@@ -138,7 +172,7 @@ export default function HomeClient({ catalog, children }: { catalog: Catalog; ch
           </div>
           <div className={styles.trustItem}>
             <Shield size={14} />
-            <span>Ceramic Coating</span>
+            <span>Pay After the Service</span>
           </div>
         </div>
       </div>
@@ -151,11 +185,11 @@ export default function HomeClient({ catalog, children }: { catalog: Catalog; ch
               <Sparkles size={22} />
             </div>
             <div>
-              <h3>#1 Rated Detailing</h3>
-              <p>Transforming vehicles back to showroom condition with unmatched quality.</p>
+              <h3>Showroom-Grade Results</h3>
+              <p>Hand wash, steam and extraction tools that bring paint and cabins back to a like-new finish.</p>
             </div>
           </div>
-          
+
           <div className={styles.introValueItem}>
             <div className={styles.introValueIconWrapper}>
               <Car size={22} />
@@ -165,7 +199,7 @@ export default function HomeClient({ catalog, children }: { catalog: Catalog; ch
               <p>Meticulous hand cleaning for that like-new shine, highly rated and recommended.</p>
             </div>
           </div>
-          
+
           <div className={styles.introValueItem}>
             <div className={styles.introValueIconWrapper}>
               <HomeIcon size={22} />
@@ -185,9 +219,9 @@ export default function HomeClient({ catalog, children }: { catalog: Catalog; ch
           <div className={styles.fleetVisuals}>
             <div className={styles.fleetDecorativeCorner}></div>
             <div className={styles.fleetImageWrapper}>
-              <Image 
-                src="/work_3.png" 
-                alt="Esmerald Mobile Detailing Fleet" 
+              <Image
+                src="/work_3.png"
+                alt="Esmerald Mobile Detailing Fleet"
                 fill
                 style={{ objectFit: 'cover' }}
               />
@@ -197,22 +231,22 @@ export default function HomeClient({ catalog, children }: { catalog: Catalog; ch
               <span className={styles.fleetBadgeText}>MOBILE SERVICE</span>
             </div>
           </div>
-          
+
           {/* Right Column: Content */}
           <div className={styles.fleetContent}>
             <div className={styles.fleetTag}>Fleet Philosophy</div>
-            
+
             <h2 className={styles.fleetTitle}>
               WE BRING THE <br />
               <span className={styles.fleetHighlight}>EXPERIENCE</span>
             </h2>
-            
+
             <p className={styles.fleetParagraph}>
-              Esmerald Mobile Detailing was born from a simple realization: <strong>Luxury shouldn't be a logistical nightmare.</strong> We eliminated the shop overhead to invest in the world's most advanced mobile detailing equipment.
+              Esmerald Apex started with one goal: <strong>give Seattle drivers their weekend back.</strong> Instead of dropping your car at a shop and waiting, you book online in a minute and our detailing van comes to your home, apartment garage or office lot.
             </p>
-            
+
             <blockquote className={styles.fleetQuote}>
-              "Our mobile laboratory is equipped with its own power and water filtration system. We are completely self-sufficient, allowing us to perform showroom-grade work anywhere."
+              "Every van carries its own filtered water tank and quiet power supply, so all we need is access to your car — no hose, no outlet, no waiting room."
             </blockquote>
           </div>
         </div>
@@ -223,9 +257,9 @@ export default function HomeClient({ catalog, children }: { catalog: Catalog; ch
         <div className={styles.signatureFullContainer}>
           <div className={styles.signatureFullHeader}>
             <span className={styles.sectionTag}>Flagship Service</span>
-            <h2 className={styles.signatureFullTitle}>Premium Full Detail</h2>
+            <h2 className={styles.signatureFullTitle}><Link href="/services/premium-full-detail">Premium Full Detail</Link></h2>
             <p className={styles.signatureFullSubtitle}>
-              Our most requested, all-inclusive restoration package. We bring our fully equipped mobile laboratory directly to your driveway to reset your vehicle to showroom-grade perfection.
+              Our most requested package: a complete inside-and-out mobile detail for cars, SUVs and trucks — paint decontamination, wax protection and a steam-cleaned interior, done in your driveway.
             </p>
           </div>
 
@@ -264,9 +298,9 @@ export default function HomeClient({ catalog, children }: { catalog: Catalog; ch
                   </span>
                 </div>
               </div>
-              
+
               <h3 className={styles.sigDetailContentTitle}>What's Included in This Package</h3>
-              
+
               <div className={styles.sigFeaturesGrid}>
                 {/* Exterior Block */}
                 <div className={styles.sigFeatureBlock}>
@@ -324,10 +358,10 @@ export default function HomeClient({ catalog, children }: { catalog: Catalog; ch
             {/* Package 1: Signature Interior Detail */}
             <div className={styles.additionalCard}>
               <div className={styles.additionalCardImageWrapper}>
-                <Image 
-                  src="/imagenes/31.png" 
-                  alt="Signature Interior Detail" 
-                  fill 
+                <Image
+                  src="/imagenes/31.png"
+                  alt="Signature Interior Detail"
+                  fill
                   style={{ objectFit: 'cover' }}
                   sizes="(max-width: 768px) 80vw, (max-width: 1200px) 50vw, 500px"
                 />
@@ -336,7 +370,7 @@ export default function HomeClient({ catalog, children }: { catalog: Catalog; ch
                 <div className={styles.additionalCardHeader}>
                   <div>
                     <span className={styles.additionalCardTag}>Popular / Interior Focus</span>
-                    <h3>Signature Interior Detail</h3>
+                    <h3><Link href="/services/signature-interior-detail">Signature Interior Detail</Link></h3>
                   </div>
                 </div>
                 <p className={styles.additionalCardDesc}>
@@ -362,10 +396,10 @@ export default function HomeClient({ catalog, children }: { catalog: Catalog; ch
             {/* Package 2: Signature Exterior Detail */}
             <div className={styles.additionalCard}>
               <div className={styles.additionalCardImageWrapper}>
-                <Image 
-                  src="/imagenes/23.png" 
-                  alt="Signature Exterior Detail" 
-                  fill 
+                <Image
+                  src="/imagenes/23.png"
+                  alt="Signature Exterior Detail"
+                  fill
                   style={{ objectFit: 'cover' }}
                   sizes="(max-width: 768px) 80vw, (max-width: 1200px) 50vw, 500px"
                 />
@@ -374,7 +408,7 @@ export default function HomeClient({ catalog, children }: { catalog: Catalog; ch
                 <div className={styles.additionalCardHeader}>
                   <div>
                     <span className={styles.additionalCardTag}>Paint Protection / Exterior Focus</span>
-                    <h3>Signature Exterior Detail</h3>
+                    <h3><Link href="/services/signature-exterior-detail">Signature Exterior Detail</Link></h3>
                   </div>
                 </div>
                 <p className={styles.additionalCardDesc}>
@@ -454,7 +488,7 @@ export default function HomeClient({ catalog, children }: { catalog: Catalog; ch
           <span className={styles.sectionTag} style={{ display: 'block', textAlign: 'center' }}>What We Do</span>
           <h2 className={styles.servicesListTitle}>All Services Offered</h2>
           <p className={styles.servicesListSubtitle}>Every service performed by our expert detailers</p>
-          
+
           <div className={styles.servicesListGrid}>
             <div className={styles.serviceListItem}>
               <Car size={20} className={styles.serviceListIcon} />
@@ -493,7 +527,7 @@ export default function HomeClient({ catalog, children }: { catalog: Catalog; ch
               <span>Complete Detailing Services</span>
             </div>
           </div>
-          
+
           <div style={{ textAlign: 'center', marginTop: '2.5rem' }}>
             <button onClick={() => openBooking()} className="btn-primary">
               Schedule Your Detailing
@@ -509,7 +543,7 @@ export default function HomeClient({ catalog, children }: { catalog: Catalog; ch
             <span className={styles.sectionTag}>Why Choose Us</span>
             <h2 className={styles.excellenceTitle}>The Standard of Excellence</h2>
             <p className={styles.excellenceText}>We bring the expertise of a high-end detail studio directly to your driveway. Fully equipped with water, power, and premium products — we handle everything while you carry on with your day.</p>
-            
+
             <div className={styles.excellenceChecklist}>
               <div className={styles.excellenceCheckItem}>
                 <CheckCircle2 size={20} className={styles.excellenceCheckIcon} />
@@ -534,7 +568,7 @@ export default function HomeClient({ catalog, children }: { catalog: Catalog; ch
               </div>
             </div>
           </div>
-          
+
           <div className={styles.excellenceImageWrapper}>
             <Image src="/imagenes/34.png" alt="Excellence in Detailing" fill style={{ objectFit: 'cover' }} />
           </div>
@@ -548,7 +582,7 @@ export default function HomeClient({ catalog, children }: { catalog: Catalog; ch
           <h2 className={styles.galleryTitle}>Recent Work Gallery</h2>
           <p className={styles.gallerySubtitle}>A glimpse into the meticulous care we provide for every vehicle.</p>
         </div>
-        
+
         <div className={styles.galleryGrid}>
           <div className={styles.galleryCard}>
             <Image src="/imagenes/34.png" alt="Exterior Perfection" fill style={{ objectFit: 'cover' }} />
@@ -588,7 +622,7 @@ export default function HomeClient({ catalog, children }: { catalog: Catalog; ch
             <div className={styles.reviewsCount}>Based on 88 Google Reviews</div>
           </div>
         </div>
-        
+
         <div className={styles.reviewsContainer}>
           <div className={styles.reviewItem}>
             <div className={styles.reviewHeader}>
@@ -664,7 +698,7 @@ export default function HomeClient({ catalog, children }: { catalog: Catalog; ch
             <span className={styles.sectionTag}>Coverage Area</span>
             <h2 className={styles.coverageTitle}>Seattle & Eastside Mobile Detailing Areas</h2>
             <p className={styles.coverageSubtitle}>
-              We bring our premium, self-sufficient mobile car detailing laboratory directly to your home or office in these local service areas.
+              Our self-contained detailing vans cover the whole Greater Seattle area — here are some of the neighborhoods we visit every week.
             </p>
           </div>
 
@@ -743,9 +777,9 @@ export default function HomeClient({ catalog, children }: { catalog: Catalog; ch
 
       <Footer onOpenBooking={() => openBooking()} />
 
-      <BookingModal 
-        isOpen={isBookingOpen} 
-        onClose={() => setIsBookingOpen(false)} 
+      <BookingModal
+        isOpen={isBookingOpen}
+        onClose={() => setIsBookingOpen(false)}
         initialServiceId={preselectedServiceId}
         initialVehicleSize={preselectedVehicleSize}
         catalog={catalog}
