@@ -3,6 +3,7 @@ import { query, isDbConfigured } from './db';
 import {
   getFallbackCatalog,
   normalizeCategory,
+  DEFAULT_CATEGORIES,
   type Addon,
   type Catalog,
   type PackageFeatures,
@@ -69,6 +70,9 @@ export function mapVehicleSize(r: VehicleSizeRow): VehicleSize {
 
 export async function loadCatalogFromDb(opts: { includeInactive?: boolean } = {}): Promise<Catalog> {
   const activeOnly = opts.includeInactive ? '' : 'WHERE active = 1';
+  const categoryRows = await query<{ slug: string; name: string; short_name: string | null; description: string | null }>(
+    `SELECT slug, name, short_name, description FROM service_categories ${activeOnly} ORDER BY sort_order, id`,
+  ).catch(() => []); // table missing on very old databases → defaults
   const [sizes, pkgs, prices, addons] = await Promise.all([
     query<VehicleSizeRow>(`SELECT * FROM vehicle_sizes ${activeOnly} ORDER BY sort_order, id`),
     query<PackageRow>(`SELECT * FROM packages ${activeOnly} ORDER BY sort_order, id`),
@@ -111,7 +115,10 @@ export async function loadCatalogFromDb(opts: { includeInactive?: boolean } = {}
     price: Number(a.price),
   }));
 
-  return { vehicleSizes, packages, addons: addonList, source: 'database' };
+  const categories = categoryRows.length
+    ? categoryRows.map((c) => ({ slug: c.slug, name: c.name, shortName: c.short_name || c.name, description: c.description || '' }))
+    : DEFAULT_CATEGORIES;
+  return { categories, vehicleSizes, packages, addons: addonList, source: 'database' };
 }
 
 /**

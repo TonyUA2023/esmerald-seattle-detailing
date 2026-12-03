@@ -26,6 +26,20 @@ CREATE TABLE IF NOT EXISTS vehicle_sizes (
   UNIQUE KEY uq_vehicle_sizes_slug (slug)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Service groups shown on the website (Full Detail, Exterior, Interior, Specialty…)
+CREATE TABLE IF NOT EXISTS service_categories (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  slug VARCHAR(20) NOT NULL,
+  name VARCHAR(120) NOT NULL,
+  short_name VARCHAR(60) NULL,
+  description VARCHAR(255) NULL,
+  sort_order INT NOT NULL DEFAULT 0,
+  active TINYINT(1) NOT NULL DEFAULT 1,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_service_categories_slug (slug)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS packages (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   slug VARCHAR(80) NOT NULL,

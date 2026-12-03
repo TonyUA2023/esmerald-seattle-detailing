@@ -61,6 +61,15 @@ docker run -d -p 3000:3000 --env-file .env.production --name esmerald esmerald-d
 
 **Coolify**: Build Pack = **Dockerfile**, puerto 3000. La base de datos se crea aparte como recurso MySQL del mismo proyecto y su URL interna va en `DATABASE_URL`.
 
+### Migración manual (SQL)
+`database/migration.sql` crea todas las tablas e inserta el catálogo completo: 4 categorías, 3 tamaños de vehículo, 12 servicios con su precio por tamaño, extras y ajustes. Es idempotente (se puede ejecutar varias veces) y **reescribe los precios del catálogo** con los de `src/data/services.json`; no toca clientes ni citas.
+
+```bash
+mysql -u esmerald_app -p esmerald_detailing < database/migration.sql
+```
+
+Se regenera con `npm run db:migration-sql` cuando cambias `src/data/services.json` o `src/data/categories.json`. Después, los precios y categorías se gestionan desde el panel (`/admin/packages` y `/admin/categories`).
+
 ### Google Calendar
 Usa una cuenta de servicio (sin pantallas de OAuth). Los pasos están en `.env.example`. Lo esencial: compartir el calendario del negocio con el correo de la cuenta de servicio con permiso **"Hacer cambios en eventos"**.
 

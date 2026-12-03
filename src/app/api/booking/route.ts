@@ -85,16 +85,18 @@ export async function POST(request: Request) {
   // Honeypot: bots fill hidden fields. Pretend success, store nothing.
   if (input.website) return NextResponse.json({ success: true, mode: 'verify' });
 
-  // We only serve the Greater Seattle area (e.g. New York requests are refused politely).
-  const area = checkServiceArea(input.zip);
-  if (!area.ok) {
-    return NextResponse.json({ error: area.message, code: 'OUT_OF_AREA', fields: { zip: area.message } }, { status: 422 });
-  }
-  // Store a complete address: "123 Pine St, Seattle, WA 98101"
-  if (!input.address.includes(area.zip)) {
-    const hasCity = new RegExp(`,\\s*${area.city}\\b`, 'i').test(input.address);
-    const cityPart = area.citySlug && !hasCity ? `, ${area.city}` : '';
-    input.address = `${input.address}${cityPart}, WA ${area.zip}`.slice(0, 255);
+  // ZIP is optional. When given, only ZIPs clearly outside Washington (e.g. New York) are refused.
+  if (input.zip) {
+    const area = checkServiceArea(input.zip);
+    if (!area.ok) {
+      return NextResponse.json({ error: area.message, code: 'OUT_OF_AREA', fields: { zip: area.message } }, { status: 422 });
+    }
+    // Store a complete address: "123 Pine St, Seattle, WA 98101"
+    if (!input.address.includes(area.zip)) {
+      const hasCity = new RegExp(`,\\s*${area.city}\\b`, 'i').test(input.address);
+      const cityPart = area.citySlug && !hasCity ? `, ${area.city}` : '';
+      input.address = `${input.address}${cityPart}, WA ${area.zip}`.slice(0, 255);
+    }
   }
 
   if (!isDbConfigured()) return emailOnlyFallback(input).catch(errorResponse);

@@ -84,50 +84,51 @@ await check('2. Chatbot opens from "Chat with us" and links to fast booking', as
 });
 const dialog = page.getByRole('dialog', { name: /book your mobile detail/i });
 
-// ------------------------------------------------------------------ 3. Out of area
-await check('3. A New York ZIP (10001) is rejected with a clear message', async () => {
-  await dialog.getByLabel(/where is your car/i).fill('10001');
-  await dialog.getByText(/only detail cars in the Greater Seattle area/i).first().waitFor({ timeout: 3000 });
-  return { screenshot: await snap(page, 'zip-new-york') };
-});
-
-// ------------------------------------------------------------------ 4. Service
-await check('4. Seattle-area ZIP accepted; vehicle, package and extra selected', async () => {
-  await dialog.getByLabel(/where is your car/i).fill('98004');
-  await dialog.getByText(/we serve Bellevue/i).waitFor({ timeout: 3000 });
+// ------------------------------------------------------------------ 3. Service (no ZIP up front)
+await check('3. Step 1 has no ZIP field; vehicle, package and extra selected', async () => {
+  assert((await dialog.getByLabel(/zip/i).count()) === 0, 'ZIP field still on step 1');
   await dialog.getByRole('radio', { name: /Mid-Size SUV/ }).click();
   await dialog.getByRole('tab', { name: 'Exterior' }).click();
   await dialog.getByRole('radio', { name: /Premium Exterior Detail/ }).click();
   await dialog.getByRole('button', { name: /add extras/i }).click();
   await dialog.getByRole('button', { name: /Spray Wax/ }).click();
-  const total = await dialog.locator('text=/^\\$\\d+$/').last().textContent();
+  const total = await dialog.locator('footer strong').textContent();
   return { detail: `total shown ${total}`, screenshot: await snap(page, 'step1-service') };
 });
 
-// ------------------------------------------------------------------ 5. Time
-await check('5. Real availability loads and the earliest time is pre-selected', async () => {
-  await dialog.getByRole('button', { name: /see available times/i }).click();
-  await dialog.getByText(/earliest available/i).waitFor({ timeout: 8000 });
+// ------------------------------------------------------------------ 4. Time
+await check('4. Real availability loads and the earliest time is pre-selected', async () => {
+  await dialog.getByRole('button', { name: /^continue$/i }).click();
   const continueBtn = dialog.getByRole('button', { name: /^continue ·/i });
+  await continueBtn.waitFor({ timeout: 8000 });
   assert(await continueBtn.isEnabled(), 'continue not enabled — nothing pre-selected');
   // pick the second open day and its last slot to exercise the picker
-  const days = dialog.getByRole('radio').filter({ hasNotText: 'Full' });
-  await days.nth(1).click();
-  const slots = dialog.locator('button[aria-pressed]');
-  await slots.last().click();
+  const days = dialog.getByRole('radiogroup', { name: 'Day' }).getByRole('radio');
+  const open = [];
+  for (let i = 0; i < (await days.count()); i++) if (await days.nth(i).isEnabled()) open.push(i);
+  await days.nth(open[1] ?? open[0]).click();
+  await dialog.locator('button[aria-pressed]').last().click();
   chosen.label = await continueBtn.textContent();
   return { detail: chosen.label, screenshot: await snap(page, 'step2-time') };
 });
 
-// ------------------------------------------------------------------ 6. Details
-await check('6. Contact details (no phone required) and submit', async () => {
+// ------------------------------------------------------------------ 5. Out of area (optional ZIP at the end)
+await check('5. Optional ZIP: a New York ZIP (10001) shows a clear warning', async () => {
   await dialog.getByRole('button', { name: /^continue ·/i }).click();
-  await dialog.getByLabel(/your name/i).fill('Taylor E2E');
+  await dialog.getByLabel(/^name/i).fill('Taylor E2E');
   await dialog.getByLabel(/^email/i).fill(customerEmail);
-  await dialog.getByLabel(/street address/i).fill('500 Bellevue Way NE');
+  await dialog.getByLabel(/^address/i).fill('500 Bellevue Way NE, Bellevue');
+  await dialog.getByLabel(/^zip/i).fill('10001');
+  await dialog.getByText(/only detail cars in the Greater Seattle area/i).first().waitFor({ timeout: 3000 });
+  return { screenshot: await snap(page, 'zip-new-york') };
+});
+
+// ------------------------------------------------------------------ 6. Details
+await check('6. Contact details (no phone, ZIP optional) and submit', async () => {
+  await dialog.getByLabel(/^zip/i).fill('98004');
   const file = await snap(page, 'step3-details');
-  await dialog.getByRole('button', { name: /book my detail/i }).click();
-  await dialog.getByText(/check your email to confirm/i).waitFor({ timeout: 15000 });
+  await dialog.getByRole('button', { name: /^book$/i }).click();
+  await dialog.getByText(/we sent a link/i).waitFor({ timeout: 15000 });
   const code = (await dialog.getByText(/Booking #ESM-/).textContent())?.replace('Booking #', '');
   chosen.code = code;
   return { detail: `booking ${code}`, screenshot: file };
@@ -196,25 +197,24 @@ await check('12. Clicking the link again is safe (already confirmed)', async () 
 });
 
 // ------------------------------------------------------------------ 13. Mobile /book
-await check('13. Mobile: full booking on /book page (iPhone)', async () => {
+await check('13. Mobile: full booking on /book page (iPhone, no ZIP)', async () => {
   const m = await browser.newContext({ ...devices['iPhone 13'] });
   const mp = await m.newPage();
-  await mp.goto(`${BASE}/book?zip=98052`, { waitUntil: 'domcontentloaded' });
+  await mp.goto(`${BASE}/book`, { waitUntil: 'domcontentloaded' });
   await mp.waitForTimeout(1500);
-  await mp.getByText(/we serve Redmond/i).waitFor({ timeout: 5000 });
   await mp.getByRole('tab', { name: 'Interior' }).click();
   await mp.getByRole('radio', { name: /Premium Interior Detail/ }).click();
   await mp.screenshot({ path: path.join(OUT, `${String(++shot).padStart(2, '0')}-mobile-step1.png`) });
-  await mp.getByRole('button', { name: /see available times/i }).click();
-  await mp.getByText(/earliest available/i).waitFor({ timeout: 8000 });
+  await mp.getByRole('button', { name: /^continue$/i }).click();
+  await mp.getByRole('button', { name: /^continue ·/i }).waitFor({ timeout: 8000 });
   await mp.screenshot({ path: path.join(OUT, `${String(++shot).padStart(2, '0')}-mobile-step2.png`) });
   await mp.getByRole('button', { name: /^continue ·/i }).click();
-  await mp.getByLabel(/your name/i).fill('Mobile Tester');
+  await mp.getByLabel(/^name/i).fill('Mobile Tester');
   await mp.getByLabel(/^email/i).fill(`m-${customerEmail}`);
-  await mp.getByLabel(/street address/i).fill('16000 NE 85th St');
+  await mp.getByLabel(/^address/i).fill('16000 NE 85th St, Redmond');
   await mp.screenshot({ path: path.join(OUT, `${String(++shot).padStart(2, '0')}-mobile-step3.png`) });
-  await mp.getByRole('button', { name: /book my detail/i }).click();
-  await mp.getByText(/check your email to confirm/i).waitFor({ timeout: 15000 });
+  await mp.getByRole('button', { name: /^book$/i }).click();
+  await mp.getByText(/we sent a link/i).waitFor({ timeout: 15000 });
   const file = `${String(++shot).padStart(2, '0')}-mobile-done.png`;
   await mp.screenshot({ path: path.join(OUT, file) });
   await m.close();

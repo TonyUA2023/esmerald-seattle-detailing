@@ -14,6 +14,12 @@ interface MapProps {
 
 const AREA_CENTER: [number, number] = [47.6, -122.25];
 
+const DEFAULT_TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+const TILE_URL = process.env.NEXT_PUBLIC_MAP_TILE_URL || DEFAULT_TILE_URL;
+const TILE_ATTRIBUTION =
+  process.env.NEXT_PUBLIC_MAP_TILE_ATTRIBUTION ||
+  '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors';
+
 const escape = (v: string) => v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 export default function MapComponent({ focusCity, height = "100%" }: MapProps) {
@@ -32,11 +38,13 @@ export default function MapComponent({ focusCity, height = "100%" }: MapProps) {
       attributionControl: true,
     });
 
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
-      attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
-      subdomains: "abcd",
+    // Free tiles, no API key (CARTO basemaps now require one). A different provider can be
+    // set with NEXT_PUBLIC_MAP_TILE_URL / NEXT_PUBLIC_MAP_TILE_ATTRIBUTION.
+    L.tileLayer(TILE_URL, {
+      attribution: TILE_ATTRIBUTION,
       maxZoom: 19,
+      // softer, light look that matches the site (see .esm-map-tiles in globals.css)
+      className: TILE_URL === DEFAULT_TILE_URL ? "esm-map-tiles" : undefined,
     }).addTo(map);
 
     if (focus) {

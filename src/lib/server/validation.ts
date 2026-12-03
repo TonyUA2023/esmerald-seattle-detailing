@@ -41,7 +41,8 @@ export const publicBookingSchema = z.object({
   /** optional: we work by email + chat, the phone only helps on the day of service */
   phone: z.union([phoneSchema, z.literal('')]).optional().default(''),
   address: trimmed(255).min(5, 'Service address is required.'),
-  zip: z.string().trim().regex(/^\d{5}$/, 'Please enter a valid 5-digit ZIP code.'),
+  /** optional: only used to warn people outside Washington */
+  zip: z.union([z.string().trim().regex(/^\d{5}$/, 'Please enter a valid 5-digit ZIP code.'), z.literal('')]).optional().default(''),
   notes: trimmed(2000).optional().default(''),
   packageId: trimmed(80).min(1, 'Please select a package.'),
   vehicleSize: trimmed(64).min(1, 'Please select a vehicle size.'),
@@ -129,11 +130,20 @@ export const packageSchema = z.object({
   image: trimmed(255).optional().default(''),
   tag: trimmed(120).optional().default(''),
   featured: z.boolean().optional().default(false),
-  category: z.enum(['full', 'exterior', 'interior', 'specialty']).optional().default('full'),
+  category: z.string().trim().min(1).max(20).regex(/^[a-z0-9-]+$/, 'Categoría inválida.').optional().default('full'),
   active: z.boolean().optional().default(true),
   sortOrder: z.number().int().min(0).max(9999).optional().default(0),
   /** price by vehicle size id; null/undefined = not offered for that size */
   prices: z.record(z.string(), z.number().min(0).max(100000).nullable()).optional().default({}),
+});
+
+export const categorySchema = z.object({
+  slug: z.string().trim().toLowerCase().min(1).max(20).regex(/^[a-z0-9-]+$/, 'Solo minúsculas, números y guiones (máx. 20).').optional(),
+  name: trimmed(120).min(1, 'Nombre requerido.'),
+  shortName: trimmed(60).optional().default(''),
+  description: trimmed(255).optional().default(''),
+  sortOrder: z.number().int().min(0).max(9999).optional().default(0),
+  active: z.boolean().optional().default(true),
 });
 
 export const addonSchema = z.object({

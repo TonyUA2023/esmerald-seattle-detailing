@@ -85,3 +85,8 @@ p {
   transform: translateY(-1px);
   box-shadow: 0 6px 20px var(--color-accent-glow);
 }
+
+/* Map tiles (OpenStreetMap): muted, light look that matches the brand */
+.esm-map-tiles {
+  filter: grayscale(0.85) brightness(1.06) contrast(0.92);
+}

@@ -1,6 +1,7 @@
 /** Catalog shapes shared by the public site, the booking modal and the admin panel. */
 import servicesData from '@/data/services.json';
 import addonsData from '@/data/addons.json';
+import categoriesData from '@/data/categories.json';
 
 export interface VehicleSize {
   id: number;
@@ -12,19 +13,32 @@ export interface VehicleSize {
 
 export type PackageFeatures = string[] | { exterior: string[]; interior: string[] };
 
-/** Service groups, in display order. */
-export const PACKAGE_CATEGORIES = ['full', 'exterior', 'interior', 'specialty'] as const;
-export type PackageCategory = (typeof PACKAGE_CATEGORIES)[number];
+/** A service group (Full Detail, Exterior, Interior, Specialty…) — managed in the admin panel. */
+export interface ServiceCategory {
+  slug: string;
+  name: string;
+  shortName: string;
+  description: string;
+}
 
-export const CATEGORY_LABELS: Record<PackageCategory, { title: string; short: string; blurb: string }> = {
-  full: { title: 'Full Detail Packages', short: 'Full Detail', blurb: 'Complete inside & out detailing' },
-  exterior: { title: 'Exterior Detailing', short: 'Exterior', blurb: 'Hand wash, wax, sealant & shine' },
-  interior: { title: 'Interior Detailing', short: 'Interior', blurb: 'Steam, shampoo & odor removal' },
-  specialty: { title: 'Ceramic Coating & Paint Correction', short: 'Specialty', blurb: 'Long-term protection · custom quote' },
-};
+/** Category slug (free text so new categories can be created from the admin panel). */
+export type PackageCategory = string;
+
+export const DEFAULT_CATEGORIES: ServiceCategory[] = (categoriesData as ServiceCategory[]).map((c) => ({
+  slug: c.slug,
+  name: c.name,
+  shortName: c.shortName || c.name,
+  description: c.description || '',
+}));
 
 export function normalizeCategory(value: unknown): PackageCategory {
-  return (PACKAGE_CATEGORIES as readonly string[]).includes(String(value)) ? (value as PackageCategory) : 'full';
+  const v = String(value ?? '').trim();
+  return v || 'full';
+}
+
+/** Looks up a category's labels (falls back to the slug). */
+export function categoryInfo(categories: ServiceCategory[], slug: string): ServiceCategory {
+  return categories.find((c) => c.slug === slug) ?? { slug, name: slug, shortName: slug, description: '' };
 }
 
 export interface ServicePackage {
@@ -54,6 +68,7 @@ export interface Addon {
 }
 
 export interface Catalog {
+  categories: ServiceCategory[];
   vehicleSizes: VehicleSize[];
   packages: ServicePackage[];
   addons: Addon[];
@@ -85,12 +100,12 @@ export function catalogFromPrice(catalog: Catalog): number | null {
   return list.length ? Math.min(...list.map(minPrice)) : null;
 }
 
-export function packagesByCategory(packages: ServicePackage[]) {
-  return PACKAGE_CATEGORIES.map((category) => ({
-    category,
-    ...CATEGORY_LABELS[category],
-    packages: packages.filter((p) => p.category === category),
-  })).filter((g) => g.packages.length > 0);
+/** Packages grouped in category order; packages with an unknown category go last. */
+export function packagesByCategory(packages: ServicePackage[], categories: ServiceCategory[] = DEFAULT_CATEGORIES) {
+  const known = categories.map((c) => ({ category: c.slug, title: c.name, short: c.shortName, blurb: c.description, packages: packages.filter((p) => p.category === c.slug) }));
+  const orphan = packages.filter((p) => !categories.some((c) => c.slug === p.category));
+  if (orphan.length) known.push({ category: 'other', title: 'Other Services', short: 'Other', blurb: '', packages: orphan });
+  return known.filter((g) => g.packages.length > 0);
 }
 
 function durationToMinutes(label: string): number {
@@ -131,5 +146,5 @@ export function getFallbackCatalog(): Catalog {
     description: a.description,
     price: a.price,
   }));
-  return { vehicleSizes, packages, addons, source: 'fallback' };
+  return { categories: DEFAULT_CATEGORIES, vehicleSizes, packages, addons, source: 'fallback' };
 }

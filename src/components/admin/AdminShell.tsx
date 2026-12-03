@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  LayoutDashboard, CalendarDays, Users, Package, Tags, Car, Sparkles, Settings, LogOut, Menu, X, ExternalLink, PlusCircle,
+  LayoutDashboard, CalendarDays, Users, Package, Tags, Car, Sparkles, Settings, LogOut, Menu, X, ExternalLink, PlusCircle, FolderTree,
 } from 'lucide-react';
 import s from './admin.module.css';
 
@@ -16,6 +16,7 @@ const NAV = [
   { href: '/admin/appointments/new', label: 'Nueva cita', icon: PlusCircle, exact: true },
   { href: '/admin/customers', label: 'Clientes', icon: Users },
   { section: 'Catálogo' },
+  { href: '/admin/categories', label: 'Categorías', icon: FolderTree },
   { href: '/admin/packages', label: 'Paquetes', icon: Package },
   { href: '/admin/pricing', label: 'Precios por vehículo', icon: Tags },
   { href: '/admin/vehicle-sizes', label: 'Tamaños de vehículo', icon: Car },

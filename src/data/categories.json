@@ -1,0 +1,26 @@
+[
+  {
+    "slug": "full",
+    "name": "Full Detail Packages",
+    "shortName": "Full Detail",
+    "description": "Complete inside & out detailing"
+  },
+  {
+    "slug": "exterior",
+    "name": "Exterior Detailing",
+    "shortName": "Exterior",
+    "description": "Hand wash, wax, sealant & shine"
+  },
+  {
+    "slug": "interior",
+    "name": "Interior Detailing",
+    "shortName": "Interior",
+    "description": "Steam, shampoo & odor removal"
+  },
+  {
+    "slug": "specialty",
+    "name": "Ceramic Coating & Paint Correction",
+    "shortName": "Specialty",
+    "description": "Long-term protection · custom quote"
+  }
+]

@@ -78,7 +78,7 @@ export default function ServicesClient({ catalog }: { catalog: Catalog }) {
         </div>
       </section>
 
-      {packagesByCategory(catalog.packages).map((group) => (
+      {packagesByCategory(catalog.packages, catalog.categories).map((group) => (
       <section key={group.category} id={group.category} aria-labelledby={`cat-${group.category}`}>
         <div style={{ maxWidth: 1200, margin: '0 auto', padding: '56px 20px 0' }}>
           <h2 id={`cat-${group.category}`} style={{ fontSize: 'clamp(1.5rem, 3vw, 2.1rem)', marginBottom: 6 }}>{group.title}</h2>

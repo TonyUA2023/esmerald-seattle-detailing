@@ -6,7 +6,7 @@ import { Pencil, Trash2, Plus, Star } from 'lucide-react';
 import s from './admin.module.css';
 import { Field, Modal, PriceInput, adminFetch, errorMessage, parsePrice, useToast } from './ui';
 import { money } from './labels';
-import { CATEGORY_LABELS, PACKAGE_CATEGORIES, type PackageCategory, type PackageFeatures } from '@/lib/catalog-types';
+import type { PackageCategory, PackageFeatures } from '@/lib/catalog-types';
 import { formatDuration } from '@/lib/schedule';
 
 export interface PackageItem {
@@ -55,7 +55,14 @@ interface FormState {
 
 const lines = (v: string) => v.split('\n').map((l) => l.trim()).filter(Boolean);
 
-export default function PackagesManager({ items, sizes }: { items: PackageItem[]; sizes: SizeOption[] }) {
+export interface CategoryOption {
+  slug: string;
+  name: string;
+  shortName: string;
+}
+
+export default function PackagesManager({ items, sizes, categories = [] }: { items: PackageItem[]; sizes: SizeOption[]; categories?: CategoryOption[] }) {
+  const categoryLabel = (slug: string) => categories.find((c) => c.slug === slug)?.shortName || slug;
   const router = useRouter();
   const toast = useToast();
   const [editing, setEditing] = useState<PackageItem | null>(null);
@@ -80,7 +87,7 @@ export default function PackagesManager({ items, sizes }: { items: PackageItem[]
       image: item?.image ?? '',
       tag: item?.tag ?? '',
       featured: item?.featured ?? false,
-      category: item?.category ?? 'full',
+      category: item?.category ?? categories[0]?.slug ?? 'full',
       active: item?.active ?? true,
       sortOrder: String(item?.sortOrder ?? (items.at(-1)?.sortOrder ?? 0) + 1),
       prices: Object.fromEntries(sizes.map((sz) => [sz.id, item?.prices[sz.id] !== undefined ? String(item.prices[sz.id]) : ''])),
@@ -186,7 +193,7 @@ export default function PackagesManager({ items, sizes }: { items: PackageItem[]
                   </div>
                   <div className={s.cellMuted}>{item.tag || item.slug}</div>
                 </td>
-                <td className={s.cellMuted}>{CATEGORY_LABELS[item.category]?.short ?? item.category}{Object.keys(item.prices).length === 0 && <div><span className={`${s.badge} ${s.badge_pending}`}>Cotización</span></div>}</td>
+                <td className={s.cellMuted}>{categoryLabel(item.category)}{Object.keys(item.prices).length === 0 && <div><span className={`${s.badge} ${s.badge_pending}`}>Cotización</span></div>}</td>
                 <td>{item.durationLabel || formatDuration(item.durationMinutes)}<div className={s.cellMuted}>bloquea {formatDuration(item.durationMinutes)}</div></td>
                 {sizes.map((sz) => (
                   <td key={sz.id} className={s.num}>{item.prices[sz.id] !== undefined ? money(item.prices[sz.id]) : <span className={s.cellMuted}>—</span>}</td>
@@ -215,7 +222,8 @@ export default function PackagesManager({ items, sizes }: { items: PackageItem[]
               </Field>
               <Field label="Categoría" hint="Grupo en la web y en la reserva">
                 <select className={s.select} value={form.category} onChange={(e) => set('category', e.target.value as PackageCategory)}>
-                  {PACKAGE_CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_LABELS[c].title}</option>)}
+                  {categories.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+                  {!categories.some((c) => c.slug === form.category) && <option value={form.category}>{form.category}</option>}
                 </select>
               </Field>
               <Field label="Etiqueta" hint="Ej. 'Popular / Interior Focus'">

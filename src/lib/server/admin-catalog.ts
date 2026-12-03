@@ -5,7 +5,7 @@ import { execute, isDuplicateKeyError, query, queryOne, transaction } from './db
 import { HttpError } from './http';
 import { parseFeatures, type AddonRow, type PackageRow, type VehicleSizeRow } from './catalog';
 import { normalizeCategory, type PackageCategory } from '@/lib/catalog-types';
-import { slugify, type addonSchema, type packageSchema, type vehicleSizeSchema } from './validation';
+import { slugify, type addonSchema, type categorySchema, type packageSchema, type vehicleSizeSchema } from './validation';
 import type { PackageFeatures } from '@/lib/catalog-types';
 
 /** Refresh every public page that shows catalog data. */
@@ -307,6 +307,83 @@ export async function removeAddon(id: number): Promise<'deleted' | 'archived'> {
   }
   const res = await execute('DELETE FROM addons WHERE id = ?', [id]);
   if (!res.affectedRows) throw new HttpError(404, 'Extra no encontrado.');
+  revalidateCatalog();
+  return 'deleted';
+}
+
+// ---------------------------------------------------------------------------
+// Service categories (Full Detail, Exterior, Interior, Specialty…)
+// ---------------------------------------------------------------------------
+
+export interface AdminCategory {
+  id: number;
+  slug: string;
+  name: string;
+  shortName: string;
+  description: string;
+  sortOrder: number;
+  active: boolean;
+  usage: number;
+}
+
+export async function listCategories(): Promise<AdminCategory[]> {
+  const rows = await query<{ id: number; slug: string; name: string; short_name: string | null; description: string | null; sort_order: number; active: number; usage_count: number }>(
+    `SELECT c.*, (SELECT COUNT(*) FROM packages p WHERE p.category = c.slug AND p.active = 1) AS usage_count
+     FROM service_categories c ORDER BY c.sort_order, c.id`,
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    slug: r.slug,
+    name: r.name,
+    shortName: r.short_name || '',
+    description: r.description || '',
+    sortOrder: r.sort_order,
+    active: Boolean(r.active),
+    usage: Number(r.usage_count),
+  }));
+}
+
+export async function saveCategory(data: z.infer<typeof categorySchema>, id?: number) {
+  try {
+    if (id) {
+      const current = await queryOne<{ slug: string }>('SELECT slug FROM service_categories WHERE id = ?', [id]);
+      if (!current) throw new HttpError(404, 'Categoría no encontrada.');
+      await transaction(async (conn) => {
+        const newSlug = data.slug && data.slug !== current.slug ? data.slug : current.slug;
+        await execute(
+          'UPDATE service_categories SET slug = ?, name = ?, short_name = ?, description = ?, sort_order = ?, active = ? WHERE id = ?',
+          [newSlug, data.name, data.shortName || null, data.description || null, data.sortOrder, data.active ? 1 : 0, id],
+          conn,
+        );
+        // keep packages attached when the slug is renamed
+        if (newSlug !== current.slug) await execute('UPDATE packages SET category = ? WHERE category = ?', [newSlug, current.slug], conn);
+      });
+      revalidateCatalog();
+      return id;
+    }
+    const slug = (data.slug || slugify(data.name)).slice(0, 20);
+    const res = await execute(
+      'INSERT INTO service_categories (slug, name, short_name, description, sort_order, active) VALUES (?, ?, ?, ?, ?, ?)',
+      [slug, data.name, data.shortName || null, data.description || null, data.sortOrder, data.active ? 1 : 0],
+    );
+    revalidateCatalog();
+    return res.insertId;
+  } catch (err) {
+    friendlyDuplicate(err);
+  }
+}
+
+/** Deletes an empty category; a category that still has services is only hidden. */
+export async function removeCategory(id: number): Promise<'deleted' | 'archived'> {
+  const cat = await queryOne<{ slug: string }>('SELECT slug FROM service_categories WHERE id = ?', [id]);
+  if (!cat) throw new HttpError(404, 'Categoría no encontrada.');
+  const used = await queryOne<{ c: number }>('SELECT COUNT(*) AS c FROM packages WHERE category = ?', [cat.slug]);
+  if (Number(used?.c) > 0) {
+    await execute('UPDATE service_categories SET active = 0 WHERE id = ?', [id]);
+    revalidateCatalog();
+    return 'archived';
+  }
+  await execute('DELETE FROM service_categories WHERE id = ?', [id]);
   revalidateCatalog();
   return 'deleted';
 }

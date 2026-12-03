@@ -45,8 +45,10 @@ export function checkServiceArea(raw: string): ServiceAreaResult {
   if (loc) return { ok: true, zip, city: loc.cityName, citySlug: loc.city };
 
   // Other King County ZIPs (980xx / 981xx) are within our driving radius.
-  if (zip.startsWith('980') || zip.startsWith('981')) {
-    return { ok: true, zip, city: 'Greater Seattle', citySlug: null };
+  // Lenient on purpose: any Washington ZIP (980xx–994xx) can book; the team confirms by email.
+  const prefix = Number(zip.slice(0, 3));
+  if (prefix >= 980 && prefix <= 994) {
+    return { ok: true, zip, city: prefix <= 981 ? 'Greater Seattle' : 'Washington', citySlug: null };
   }
 
   const region = describeRegion(zip);

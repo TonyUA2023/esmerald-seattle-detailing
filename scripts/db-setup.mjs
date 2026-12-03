@@ -87,6 +87,19 @@ async function main() {
   }
   console.log('✔ Schema is up to date');
 
+  // ---- Service categories --------------------------------------------------
+  if ((await count(conn, 'service_categories')) === 0) {
+    const categories = JSON.parse(await readFile(path.join(root, 'src/data/categories.json'), 'utf8'));
+    let order = 1;
+    for (const c of categories) {
+      await conn.execute(
+        'INSERT INTO service_categories (slug, name, short_name, description, sort_order) VALUES (?, ?, ?, ?, ?)',
+        [c.slug, c.name, c.shortName || null, c.description || null, order++],
+      );
+    }
+    console.log(`✔ Seeded ${categories.length} service categories`);
+  }
+
   // ---- Vehicle sizes -------------------------------------------------------
   if ((await count(conn, 'vehicle_sizes')) === 0) {
     const sizes = [
