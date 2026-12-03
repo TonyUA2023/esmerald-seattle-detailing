@@ -11,7 +11,7 @@ import { BookNowButton, ChatButton, ServiceMap } from '@/components/CtaButtons';
 import styles from '../../locations.module.css';
 import { getLocation, locations } from '@/data/locations';
 import { getCatalog } from '@/lib/server/catalog';
-import { minPrice } from '@/lib/catalog-types';
+import { bookablePackages, catalogFromPrice } from '@/lib/catalog-types';
 import { cityFaqs } from '@/lib/faq';
 import { JsonLd, breadcrumbJsonLd, localServiceJsonLd } from '@/lib/seo';
 
@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const loc = getLocation(state, city);
   if (!loc) return { title: 'Service area not found' };
   const catalog = await getCatalog();
-  const from = catalog.packages.length ? Math.min(...catalog.packages.map(minPrice)) : null;
+  const from = catalogFromPrice(catalog);
   const title = `Mobile Car Detailing ${loc.cityName}, WA${from ? ` | From $${from}` : ''} | Esmerald Apex`;
   const description = `Mobile car detailing in ${loc.cityName}, WA — we come to your home or office in ${loc.neighborhoods.slice(0, 3).join(', ')} and all of ${loc.cityName}. Interior & exterior detailing, own water & power.${from ? ` From $${from}.` : ''} Book online in 60 seconds.`;
   const path = `/locations/${loc.state}/${loc.city}`;
@@ -66,7 +66,7 @@ export default async function LocationPage({ params }: Props) {
   if (!loc) notFound();
 
   const catalog = await getCatalog();
-  const from = catalog.packages.length ? Math.min(...catalog.packages.map(minPrice)) : null;
+  const from = catalogFromPrice(catalog);
   const path = `/locations/${loc.state}/${loc.city}`;
   const faqs = cityFaqs(loc, catalog);
   const nearby = loc.nearby.map((slug) => locations.find((l) => l.city === slug)).filter((l): l is NonNullable<typeof l> => Boolean(l));
@@ -125,7 +125,7 @@ export default async function LocationPage({ params }: Props) {
           <h2 id="prices" className={styles.h2}>Mobile detailing prices in {loc.cityName}</h2>
           <p className={styles.sub}>Same price anywhere in {loc.cityName} — no travel fee inside our service area. You see the exact price for your vehicle before you book.</p>
           <div className={styles.priceGrid}>
-            {catalog.packages.map((p) => (
+            {bookablePackages(catalog).map((p) => (
               <article key={p.slug} className={`${styles.priceCard} ${p.featured ? styles.priceCardFeatured : ''}`}>
                 <h3><Link href={`/services/${p.slug}`}>{p.name}</Link></h3>
                 <p>{p.description}</p>
@@ -138,6 +138,18 @@ export default async function LocationPage({ params }: Props) {
               </article>
             ))}
           </div>
+          {catalog.packages.some((p) => p.quoteOnly) && (
+            <p className={styles.sub} style={{ marginTop: 24, marginBottom: 0 }}>
+              Also in {loc.cityName}:{' '}
+              {catalog.packages.filter((p) => p.quoteOnly).map((p, i, arr) => (
+                <span key={p.slug}>
+                  <Link href={`/services/${p.slug}`} style={{ color: '#047857', fontWeight: 600, textDecoration: 'underline' }}>{p.name.toLowerCase()} in {loc.cityName}</Link>
+                  {i < arr.length - 1 ? ' and ' : ''}
+                </span>
+              ))}{' '}
+              — free custom quote.
+            </p>
+          )}
         </section>
       </div>
 

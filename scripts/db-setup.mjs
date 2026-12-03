@@ -76,6 +76,15 @@ async function main() {
 
   const schema = await readFile(path.join(root, 'database', 'schema.sql'), 'utf8');
   await conn.query(schema);
+  // ---- Incremental migrations (for databases created by an older version) ----
+  const [catCol] = await conn.query(
+    "SELECT COUNT(*) AS c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'packages' AND COLUMN_NAME = 'category'",
+  );
+  if (Number(catCol[0].c) === 0) {
+    await conn.query("ALTER TABLE packages ADD COLUMN category VARCHAR(20) NOT NULL DEFAULT 'full' AFTER tag");
+    await conn.query("UPDATE packages SET category = CASE WHEN name LIKE '%interior%' THEN 'interior' WHEN name LIKE '%exterior%' OR name LIKE '%wash%' THEN 'exterior' WHEN name LIKE '%ceramic coating%' OR name LIKE '%correction%' THEN 'specialty' ELSE 'full' END");
+    console.log('✔ Migration: packages.category added');
+  }
   console.log('✔ Schema is up to date');
 
   // ---- Vehicle sizes -------------------------------------------------------
@@ -102,8 +111,8 @@ async function main() {
     let order = 1;
     for (const s of services) {
       const [res] = await conn.execute(
-        `INSERT INTO packages (slug, name, description, features, duration_label, duration_minutes, image, tag, featured, sort_order)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO packages (slug, name, description, features, duration_label, duration_minutes, image, tag, category, featured, sort_order)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           s.id,
           s.name,
@@ -113,6 +122,7 @@ async function main() {
           durationToMinutes(s.duration),
           s.image || null,
           s.tag || null,
+          s.category || 'full',
           s.featured ? 1 : 0,
           order++,
         ],

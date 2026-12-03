@@ -129,6 +129,7 @@ export const packageSchema = z.object({
   image: trimmed(255).optional().default(''),
   tag: trimmed(120).optional().default(''),
   featured: z.boolean().optional().default(false),
+  category: z.enum(['full', 'exterior', 'interior', 'specialty']).optional().default('full'),
   active: z.boolean().optional().default(true),
   sortOrder: z.number().int().min(0).max(9999).optional().default(0),
   /** price by vehicle size id; null/undefined = not offered for that size */

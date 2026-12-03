@@ -247,8 +247,8 @@ export default function ChatWidget() {
     return catalog.packages
       .map((p, i) => {
         const prices = Object.values(p.prices);
-        const from = prices.length ? Math.min(...prices) : 0;
-        return `${i + 1}. ${p.name} — from $${from}${p.duration ? ` (${p.duration})` : ""}`;
+        const price = prices.length ? `from $${Math.min(...prices)}` : "custom quote";
+        return `${i + 1}. ${p.name} — ${price}${p.duration ? ` (${p.duration})` : ""}`;
       })
       .join("\n");
   };

@@ -9,13 +9,13 @@ import styles from '../locations/locations.module.css';
 import { getCatalog } from '@/lib/server/catalog';
 import { generalFaqs } from '@/lib/faq';
 import { JsonLd, breadcrumbJsonLd } from '@/lib/seo';
-import { minPrice } from '@/lib/catalog-types';
+import { catalogFromPrice } from '@/lib/catalog-types';
 
 export const revalidate = 300;
 
 export async function generateMetadata(): Promise<Metadata> {
   const catalog = await getCatalog();
-  const from = catalog.packages.length ? Math.min(...catalog.packages.map(minPrice)) : null;
+  const from = catalogFromPrice(catalog);
   const description = `Book mobile car detailing online in the Greater Seattle area in about 60 seconds. See real open times, the exact price${from ? ` (from $${from})` : ''} and confirm by email. No deposit.`;
   return {
     title: { absolute: 'Book Mobile Car Detailing Online | Seattle & Eastside | Esmerald Apex' },

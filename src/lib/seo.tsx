@@ -28,7 +28,7 @@ export function offerCatalogJsonLd(catalog: Catalog): Json {
     name: 'Mobile Auto Detailing Packages',
     itemListElement: catalog.packages.map((p) => ({
       '@type': 'Offer',
-      url: absoluteUrl('/services'),
+      url: absoluteUrl(`/services/${p.slug}`),
       itemOffered: {
         '@type': 'Service',
         name: p.name,
@@ -36,12 +36,17 @@ export function offerCatalogJsonLd(catalog: Catalog): Json {
         serviceType: 'Mobile car detailing',
         provider: { '@id': BUSINESS_ID },
       },
-      priceSpecification: {
-        '@type': 'PriceSpecification',
-        priceCurrency: 'USD',
-        minPrice: minPrice(p),
-        maxPrice: maxPrice(p),
-      },
+      // Custom-quote services (no price yet) are listed without a price.
+      ...(p.quoteOnly
+        ? {}
+        : {
+            priceSpecification: {
+              '@type': 'PriceSpecification',
+              priceCurrency: 'USD',
+              minPrice: minPrice(p),
+              maxPrice: maxPrice(p),
+            },
+          }),
       availability: 'https://schema.org/InStock',
     })),
   };
@@ -147,13 +152,18 @@ export function servicesItemListJsonLd(catalog: Catalog): Json {
           name: `${p.name} — what's included`,
           itemListElement: flattenFeatures(p.features).slice(0, 12).map((f) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name: f } })),
         },
-        offers: {
-          '@type': 'AggregateOffer',
-          priceCurrency: 'USD',
-          lowPrice: minPrice(p),
-          highPrice: maxPrice(p),
-          offerCount: Object.keys(p.prices).length,
-        },
+        url: absoluteUrl(`/services/${p.slug}`),
+        ...(p.quoteOnly
+          ? {}
+          : {
+              offers: {
+                '@type': 'AggregateOffer',
+                priceCurrency: 'USD',
+                lowPrice: minPrice(p),
+                highPrice: maxPrice(p),
+                offerCount: Object.keys(p.prices).length,
+              },
+            }),
       },
     })),
   };

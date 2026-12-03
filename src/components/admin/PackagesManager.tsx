@@ -6,7 +6,7 @@ import { Pencil, Trash2, Plus, Star } from 'lucide-react';
 import s from './admin.module.css';
 import { Field, Modal, PriceInput, adminFetch, errorMessage, parsePrice, useToast } from './ui';
 import { money } from './labels';
-import type { PackageFeatures } from '@/lib/catalog-types';
+import { CATEGORY_LABELS, PACKAGE_CATEGORIES, type PackageCategory, type PackageFeatures } from '@/lib/catalog-types';
 import { formatDuration } from '@/lib/schedule';
 
 export interface PackageItem {
@@ -20,6 +20,7 @@ export interface PackageItem {
   image: string;
   tag: string;
   featured: boolean;
+  category: PackageCategory;
   active: boolean;
   sortOrder: number;
   prices: Record<number, number>;
@@ -46,6 +47,7 @@ interface FormState {
   image: string;
   tag: string;
   featured: boolean;
+  category: PackageCategory;
   active: boolean;
   sortOrder: string;
   prices: Record<number, string>;
@@ -78,6 +80,7 @@ export default function PackagesManager({ items, sizes }: { items: PackageItem[]
       image: item?.image ?? '',
       tag: item?.tag ?? '',
       featured: item?.featured ?? false,
+      category: item?.category ?? 'full',
       active: item?.active ?? true,
       sortOrder: String(item?.sortOrder ?? (items.at(-1)?.sortOrder ?? 0) + 1),
       prices: Object.fromEntries(sizes.map((sz) => [sz.id, item?.prices[sz.id] !== undefined ? String(item.prices[sz.id]) : ''])),
@@ -98,8 +101,11 @@ export default function PackagesManager({ items, sizes }: { items: PackageItem[]
       if (Number.isNaN(p)) return setError(`Precio inválido para "${sz.name}".`);
       prices[sz.id] = p;
     }
-    if (Object.values(prices).every((p) => p === null)) {
-      return setError('Asigna al menos un precio: un paquete sin precios no se puede reservar.');
+    if (
+      Object.values(prices).every((p) => p === null) &&
+      !window.confirm('Este paquete no tiene precios: se mostrará en la web como "cotización gratis" (por chat) y no se podrá reservar online. ¿Continuar?')
+    ) {
+      return;
     }
     setSaving(true);
     setError('');
@@ -114,6 +120,7 @@ export default function PackagesManager({ items, sizes }: { items: PackageItem[]
         image: form.image,
         tag: form.tag,
         featured: form.featured,
+        category: form.category,
         active: form.active,
         sortOrder: Number(form.sortOrder) || 0,
         prices,
@@ -160,6 +167,7 @@ export default function PackagesManager({ items, sizes }: { items: PackageItem[]
           <thead>
             <tr>
               <th>Paquete</th>
+              <th>Categoría</th>
               <th>Duración</th>
               {sizes.map((sz) => <th key={sz.id} className={s.num}>{sz.shortName || sz.name}</th>)}
               <th>Estado</th>
@@ -168,7 +176,7 @@ export default function PackagesManager({ items, sizes }: { items: PackageItem[]
             </tr>
           </thead>
           <tbody>
-            {items.length === 0 && <tr><td colSpan={5 + sizes.length} className={s.empty}>No hay paquetes registrados.</td></tr>}
+            {items.length === 0 && <tr><td colSpan={6 + sizes.length} className={s.empty}>No hay paquetes registrados.</td></tr>}
             {items.map((item) => (
               <tr key={item.id}>
                 <td>
@@ -178,6 +186,7 @@ export default function PackagesManager({ items, sizes }: { items: PackageItem[]
                   </div>
                   <div className={s.cellMuted}>{item.tag || item.slug}</div>
                 </td>
+                <td className={s.cellMuted}>{CATEGORY_LABELS[item.category]?.short ?? item.category}{Object.keys(item.prices).length === 0 && <div><span className={`${s.badge} ${s.badge_pending}`}>Cotización</span></div>}</td>
                 <td>{item.durationLabel || formatDuration(item.durationMinutes)}<div className={s.cellMuted}>bloquea {formatDuration(item.durationMinutes)}</div></td>
                 {sizes.map((sz) => (
                   <td key={sz.id} className={s.num}>{item.prices[sz.id] !== undefined ? money(item.prices[sz.id]) : <span className={s.cellMuted}>—</span>}</td>
@@ -203,6 +212,11 @@ export default function PackagesManager({ items, sizes }: { items: PackageItem[]
             <div className={s.formGrid}>
               <Field label="Nombre *">
                 <input className={s.input} value={form.name} onChange={(e) => set('name', e.target.value)} maxLength={160} required />
+              </Field>
+              <Field label="Categoría" hint="Grupo en la web y en la reserva">
+                <select className={s.select} value={form.category} onChange={(e) => set('category', e.target.value as PackageCategory)}>
+                  {PACKAGE_CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_LABELS[c].title}</option>)}
+                </select>
               </Field>
               <Field label="Etiqueta" hint="Ej. 'Popular / Interior Focus'">
                 <input className={s.input} value={form.tag} onChange={(e) => set('tag', e.target.value)} maxLength={120} />

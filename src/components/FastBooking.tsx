@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import Link from 'next/link';
 import { Check, ChevronLeft, Clock, MapPin, MessageCircle, Plus, Zap, Mail, ShieldCheck } from 'lucide-react';
 import styles from './FastBooking.module.css';
-import { getFallbackCatalog, minPrice, type Catalog } from '@/lib/catalog-types';
+import { CATEGORY_LABELS, getFallbackCatalog, type Catalog, type PackageCategory, catalogFromPrice } from '@/lib/catalog-types';
 import { checkServiceArea, type ServiceAreaResult } from '@/lib/service-area';
 import { SLOT_GROUPS, businessNow, formatDuration, formatSlot } from '@/lib/schedule';
 import { openChat, trackEvent } from '@/lib/ui-events';
@@ -81,6 +81,9 @@ export default function FastBooking({
   const [area, setArea] = useState<ServiceAreaResult | null>(() => (initialZip.length === 5 ? checkServiceArea(initialZip) : null));
   const [sizeSlug, setSizeSlug] = useState(initialSize || catalog.vehicleSizes[0]?.slug || '');
   const [packageSlug, setPackageSlug] = useState(initialPackage);
+  const [category, setCategory] = useState<PackageCategory>(
+    () => (initialCatalog ?? getFallbackCatalog()).packages.find((p) => p.slug === initialPackage && !p.quoteOnly)?.category ?? 'full',
+  );
   const [addons, setAddons] = useState<string[]>([]);
   const [showAddons, setShowAddons] = useState(false);
 
@@ -268,10 +271,17 @@ export default function FastBooking({
     }
   }
 
-  const sortedPackages = useMemo(
-    () => [...catalog.packages].sort((a, b) => Number(b.featured) - Number(a.featured)),
+  // Bookable packages grouped like a menu: Full detail / Exterior / Interior
+  const bookableCategories = useMemo(
+    () => (['full', 'exterior', 'interior', 'specialty'] as PackageCategory[]).filter((c) => catalog.packages.some((p) => p.category === c && !p.quoteOnly)),
     [catalog.packages],
   );
+  const activeCategory = bookableCategories.includes(category) ? category : bookableCategories[0] ?? 'full';
+  const sortedPackages = useMemo(
+    () => catalog.packages.filter((p) => !p.quoteOnly && p.category === activeCategory),
+    [catalog.packages, activeCategory],
+  );
+  const quoteServices = useMemo(() => catalog.packages.filter((p) => p.quoteOnly), [catalog.packages]);
 
   // ---------------------------------------------------------------- render
   const stepIndex = step === 'done' ? 4 : step;
@@ -350,7 +360,23 @@ export default function FastBooking({
           </div>
 
           <div className={styles.field}>
-            <span className={styles.label}>Package</span>
+            <span className={styles.label}>Service</span>
+            {bookableCategories.length > 1 && (
+              <div className={styles.chips} role="tablist" aria-label="Service type">
+                {bookableCategories.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeCategory === c}
+                    className={`${styles.chip} ${activeCategory === c ? styles.chipActive : ''}`}
+                    onClick={() => setCategory(c)}
+                  >
+                    {CATEGORY_LABELS[c].short}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className={styles.packages} role="radiogroup" aria-label="Package">
               {sortedPackages.map((p) => {
                 const price = p.prices[sizeSlug];
@@ -383,6 +409,12 @@ export default function FastBooking({
               })}
             </div>
             {errors.package && <p className={styles.error}>{errors.package}</p>}
+            {quoteServices.length > 0 && (
+              <p className={styles.muted}>
+                Need {quoteServices.map((q) => q.name.toLowerCase()).join(' or ')}?{' '}
+                <button type="button" className={styles.inlineLink} onClick={openChat}>Get a free quote in the chat</button>
+              </p>
+            )}
           </div>
 
           {catalog.addons.length > 0 && (
@@ -609,7 +641,7 @@ export default function FastBooking({
                 <strong>${total.toFixed(0)}</strong>
               </>
             ) : (
-              <span className={styles.muted}>{catalog.packages.length ? `From $${Math.min(...catalog.packages.map(minPrice))}` : ''}</span>
+              <span className={styles.muted}>{catalogFromPrice(catalog) ? `From $${catalogFromPrice(catalog)}` : ''}</span>
             )}
           </div>
           <div className={styles.footerActions}>

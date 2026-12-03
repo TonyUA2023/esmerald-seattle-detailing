@@ -3,7 +3,7 @@
  * Google requires the answers to be visible to users.
  */
 import type { Catalog } from '@/lib/catalog-types';
-import { minPrice } from '@/lib/catalog-types';
+import { catalogFromPrice } from '@/lib/catalog-types';
 import type { Location } from '@/data/locations';
 import { locations } from '@/data/locations';
 
@@ -13,11 +13,18 @@ export interface FaqItem {
 }
 
 function fromPrice(catalog: Catalog): number | null {
-  return catalog.packages.length ? Math.min(...catalog.packages.map(minPrice)) : null;
+  return catalogFromPrice(catalog);
 }
 
 function durations(catalog: Catalog): string {
-  return catalog.packages.map((p) => `${p.name} takes about ${p.duration || `${Math.round(p.durationMinutes / 60)} hours`}`).join('; ');
+  const pick = (cat: string) => catalog.packages.filter((p) => p.category === cat);
+  const range = (list: Catalog['packages']) => list.map((p) => p.duration).filter(Boolean);
+  const parts: string[] = [];
+  for (const [cat, label] of [['exterior', 'Exterior details'], ['interior', 'interior details'], ['full', 'full details'], ['specialty', 'ceramic coating and paint correction']] as const) {
+    const d = range(pick(cat));
+    if (d.length) parts.push(`${label} take about ${d[0]}${d.length > 1 ? ` to ${d[d.length - 1]}` : ''}`);
+  }
+  return parts.length ? parts.join(', ') : 'Most details take 2 to 5 hours';
 }
 
 export function generalFaqs(catalog: Catalog): FaqItem[] {

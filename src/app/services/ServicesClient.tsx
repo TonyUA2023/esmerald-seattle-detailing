@@ -5,7 +5,8 @@ import Image from 'next/image';
 import { motion, Variants } from 'framer-motion';
 import { CheckCircle2, Clock, ArrowRight } from 'lucide-react';
 import styles from './services.module.css';
-import type { Catalog } from '@/lib/catalog-types';
+import { packagesByCategory, type Catalog } from '@/lib/catalog-types';
+import { openChat } from '@/lib/ui-events';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import Header from '@/components/Header';
@@ -66,7 +67,7 @@ export default function ServicesClient({ catalog }: { catalog: Catalog }) {
             </h1>
             <div className={styles.heroDivider}></div>
             <p className={styles.heroSubtitle}>
-              Choose from our premium mobile detailing packages designed to restore, protect, and maintain your vehicle&apos;s pristine condition.
+              Full detail, exterior and interior packages with flat prices by vehicle size, plus ceramic coating and paint correction — all done at your home or office.
             </p>
             <div className={styles.heroCtaGroup}>
               <button onClick={() => openBooking('')} className={styles.heroBtnPrimary}>
@@ -77,13 +78,19 @@ export default function ServicesClient({ catalog }: { catalog: Catalog }) {
         </div>
       </section>
 
-      <motion.section
+      {packagesByCategory(catalog.packages).map((group) => (
+      <section key={group.category} id={group.category} aria-labelledby={`cat-${group.category}`}>
+        <div style={{ maxWidth: 1200, margin: '0 auto', padding: '56px 20px 0' }}>
+          <h2 id={`cat-${group.category}`} style={{ fontSize: 'clamp(1.5rem, 3vw, 2.1rem)', marginBottom: 6 }}>{group.title}</h2>
+          <p style={{ color: 'var(--color-text-muted)' }}>{group.blurb}</p>
+        </div>
+      <motion.div
         className={styles.grid}
         initial="hidden"
         animate="visible"
         variants={staggerContainer}
       >
-        {catalog.packages.map((service) => (
+        {group.packages.map((service) => (
           <motion.div
             key={service.slug}
             className={`${styles.card} ${service.featured ? styles.cardFeatured : ''}`}
@@ -104,10 +111,16 @@ export default function ServicesClient({ catalog }: { catalog: Catalog }) {
 
             <div className={styles.content}>
               <span className={styles.tag}>{service.tag}</span>
-              <h2 className={styles.title}><Link href={`/services/${service.slug}`}>{service.name}</Link></h2>
+              <h3 className={styles.title}><Link href={`/services/${service.slug}`}>{service.name}</Link></h3>
               <p className={styles.description}>{service.description}</p>
 
               <div className={styles.priceStrip}>
+                {service.quoteOnly && (
+                  <div className={styles.priceItem}>
+                    <span className={styles.priceLabel}>Price</span>
+                    <span className={styles.priceValue}>Custom quote</span>
+                  </div>
+                )}
                 {catalog.vehicleSizes.filter((z) => service.prices[z.slug] !== undefined).map((z) => (
                   <div key={z.slug} className={styles.priceItem}>
                     <span className={styles.priceLabel}>{z.shortName}</span>
@@ -159,17 +172,19 @@ export default function ServicesClient({ catalog }: { catalog: Catalog }) {
                   Details
                 </Link>
                 <button
-                  onClick={() => openBooking(service.slug)}
+                  onClick={() => (service.quoteOnly ? openChat() : openBooking(service.slug))}
                   className={styles.bookButton}
                 >
-                  Book This Package
+                  {service.quoteOnly ? 'Get a Free Quote' : 'Book This Package'}
                   <ArrowRight size={15} />
                 </button>
               </div>
             </div>
           </motion.div>
         ))}
-      </motion.section>
+      </motion.div>
+      </section>
+      ))}
 
       <Footer onOpenBooking={() => openBooking('')} />
 

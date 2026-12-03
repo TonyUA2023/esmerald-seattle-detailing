@@ -37,6 +37,8 @@ CREATE TABLE IF NOT EXISTS packages (
   duration_minutes INT UNSIGNED NOT NULL DEFAULT 180,
   image VARCHAR(255) NULL,
   tag VARCHAR(120) NULL,
+  -- full | exterior | interior | specialty (groups on the website)
+  category VARCHAR(20) NOT NULL DEFAULT 'full',
   featured TINYINT(1) NOT NULL DEFAULT 0,
   active TINYINT(1) NOT NULL DEFAULT 1,
   sort_order INT NOT NULL DEFAULT 0,

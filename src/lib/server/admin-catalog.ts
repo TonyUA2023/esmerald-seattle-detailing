@@ -4,6 +4,7 @@ import type { z } from 'zod';
 import { execute, isDuplicateKeyError, query, queryOne, transaction } from './db';
 import { HttpError } from './http';
 import { parseFeatures, type AddonRow, type PackageRow, type VehicleSizeRow } from './catalog';
+import { normalizeCategory, type PackageCategory } from '@/lib/catalog-types';
 import { slugify, type addonSchema, type packageSchema, type vehicleSizeSchema } from './validation';
 import type { PackageFeatures } from '@/lib/catalog-types';
 
@@ -117,6 +118,7 @@ export interface AdminPackage {
   image: string;
   tag: string;
   featured: boolean;
+  category: PackageCategory;
   active: boolean;
   sortOrder: number;
   /** price by vehicle size id */
@@ -146,6 +148,7 @@ export async function listPackages(): Promise<AdminPackage[]> {
       image: r.image || '',
       tag: r.tag || '',
       featured: Boolean(r.featured),
+      category: normalizeCategory(r.category),
       active: Boolean(r.active),
       sortOrder: r.sort_order,
       prices: map,
@@ -166,6 +169,7 @@ export async function savePackage(data: z.infer<typeof packageSchema>, id?: numb
         data.durationMinutes,
         data.image || null,
         data.tag || null,
+        data.category,
         data.featured ? 1 : 0,
         data.active ? 1 : 0,
         data.sortOrder,
@@ -176,15 +180,15 @@ export async function savePackage(data: z.infer<typeof packageSchema>, id?: numb
         const slug = data.slug ? await uniqueSlug('packages', data.slug, id) : undefined;
         await execute(
           `UPDATE packages SET ${slug ? 'slug = ?, ' : ''}name = ?, description = ?, features = ?, duration_label = ?, duration_minutes = ?,
-           image = ?, tag = ?, featured = ?, active = ?, sort_order = ? WHERE id = ?`,
+           image = ?, tag = ?, category = ?, featured = ?, active = ?, sort_order = ? WHERE id = ?`,
           [...(slug ? [slug] : []), ...values, id],
           conn,
         );
       } else {
         const slug = await uniqueSlug('packages', data.slug || slugify(data.name));
         const res = await execute(
-          `INSERT INTO packages (slug, name, description, features, duration_label, duration_minutes, image, tag, featured, active, sort_order)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO packages (slug, name, description, features, duration_label, duration_minutes, image, tag, category, featured, active, sort_order)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [slug, ...values],
           conn,
         );

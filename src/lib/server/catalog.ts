@@ -2,6 +2,7 @@ import 'server-only';
 import { query, isDbConfigured } from './db';
 import {
   getFallbackCatalog,
+  normalizeCategory,
   type Addon,
   type Catalog,
   type PackageFeatures,
@@ -30,6 +31,7 @@ export interface PackageRow {
   image: string | null;
   tag: string | null;
   featured: number;
+  category: string | null;
   active: number;
   sort_order: number;
 }
@@ -95,7 +97,9 @@ export async function loadCatalogFromDb(opts: { includeInactive?: boolean } = {}
       image: p.image,
       tag: p.tag,
       featured: Boolean(p.featured),
+      category: normalizeCategory(p.category),
       prices: priceMap,
+      quoteOnly: Object.keys(priceMap).length === 0,
     };
   });
 
@@ -118,9 +122,8 @@ export async function getCatalog(): Promise<Catalog> {
   if (!isDbConfigured()) return getFallbackCatalog();
   try {
     const catalog = await loadCatalogFromDb();
-    // Only show packages that can actually be booked (have at least one price).
-    catalog.packages = catalog.packages.filter((p) => Object.keys(p.prices).length > 0);
-    if (catalog.packages.length === 0 || catalog.vehicleSizes.length === 0) return getFallbackCatalog();
+    // Packages without prices stay visible as "custom quote" services (not bookable online).
+    if (!catalog.packages.some((p) => !p.quoteOnly) || catalog.vehicleSizes.length === 0) return getFallbackCatalog();
     return catalog;
   } catch (err) {
     console.error('[catalog] Falling back to static catalog:', (err as Error).message);

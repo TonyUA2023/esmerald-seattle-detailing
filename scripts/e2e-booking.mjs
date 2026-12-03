@@ -96,7 +96,8 @@ await check('4. Seattle-area ZIP accepted; vehicle, package and extra selected',
   await dialog.getByLabel(/where is your car/i).fill('98004');
   await dialog.getByText(/we serve Bellevue/i).waitFor({ timeout: 3000 });
   await dialog.getByRole('radio', { name: /Mid-Size SUV/ }).click();
-  await dialog.getByRole('radio', { name: /Signature Exterior Detail/ }).click();
+  await dialog.getByRole('tab', { name: 'Exterior' }).click();
+  await dialog.getByRole('radio', { name: /Premium Exterior Detail/ }).click();
   await dialog.getByRole('button', { name: /add extras/i }).click();
   await dialog.getByRole('button', { name: /Spray Wax/ }).click();
   const total = await dialog.locator('text=/^\\$\\d+$/').last().textContent();
@@ -201,7 +202,8 @@ await check('13. Mobile: full booking on /book page (iPhone)', async () => {
   await mp.goto(`${BASE}/book?zip=98052`, { waitUntil: 'domcontentloaded' });
   await mp.waitForTimeout(1500);
   await mp.getByText(/we serve Redmond/i).waitFor({ timeout: 5000 });
-  await mp.getByRole('radio', { name: /Signature Interior Detail/ }).click();
+  await mp.getByRole('tab', { name: 'Interior' }).click();
+  await mp.getByRole('radio', { name: /Premium Interior Detail/ }).click();
   await mp.screenshot({ path: path.join(OUT, `${String(++shot).padStart(2, '0')}-mobile-step1.png`) });
   await mp.getByRole('button', { name: /see available times/i }).click();
   await mp.getByText(/earliest available/i).waitFor({ timeout: 8000 });

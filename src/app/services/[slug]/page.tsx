@@ -43,8 +43,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!pkg) return { title: 'Service not found' };
   const from = minPrice(pkg);
   const kw = serviceKeywords(pkg.name);
-  const title = `${pkg.name} in Seattle, WA | From $${from} | Esmerald Apex`;
-  const description = `Mobile ${kw.primary} in Seattle, Bellevue, Redmond & Kirkland: ${pkg.name} from $${from} (${durationText(pkg)}). We come to your home or office with our own water & power. Book online in 60 seconds.`;
+  const title = pkg.quoteOnly
+    ? `${pkg.name} in Seattle, WA | Free Quote | Esmerald Apex`
+    : `${pkg.name} in Seattle, WA | From $${from} | Esmerald Apex`;
+  const description = pkg.quoteOnly
+    ? `Professional ${kw.primary} in Seattle, Bellevue, Redmond & Kirkland (${durationText(pkg)}). ${pkg.description.split('. ')[0]}. Get a free custom quote in minutes via chat.`
+    : `Mobile ${kw.primary} in Seattle, Bellevue, Redmond & Kirkland: ${pkg.name} from $${from} (${durationText(pkg)}). We come to your home or office with our own water & power. Book online in 60 seconds.`;
   const path = `/services/${pkg.slug}`;
   return {
     title: { absolute: title },
@@ -73,7 +77,9 @@ function serviceFaqs(pkg: ServicePackage, sizes: { slug: string; name: string }[
   return [
     {
       q: `How much does ${pkg.name.toLowerCase()} cost in Seattle?`,
-      a: `${pkg.name} costs ${priceLine}. The price is the same anywhere in our Greater Seattle service area — no travel fee — and you only pay after the job is done.`,
+      a: pkg.quoteOnly
+        ? `${pkg.name} is priced per vehicle because it depends on the size and the current condition of the paint. Send us a few photos in the chat and we'll give you a free, exact quote — no travel fee inside our service area.`
+        : `${pkg.name} costs ${priceLine}. The price is the same anywhere in our Greater Seattle service area — no travel fee — and you only pay after the job is done.`,
     },
     {
       q: `How long does the ${pkg.name} take?`,
@@ -125,7 +131,9 @@ export default async function ServicePage({ params }: Props) {
             ...(pkg.image ? { image: absoluteUrl(pkg.image) } : {}),
             provider: { '@id': BUSINESS_ID },
             areaServed: locations.map((l) => ({ '@type': 'City', name: `${l.cityName}, WA` })),
-            offers: { '@type': 'AggregateOffer', priceCurrency: 'USD', lowPrice: from, highPrice: to, offerCount: Object.keys(pkg.prices).length, availability: 'https://schema.org/InStock' },
+            ...(pkg.quoteOnly
+              ? {}
+              : { offers: { '@type': 'AggregateOffer', priceCurrency: 'USD', lowPrice: from, highPrice: to, offerCount: Object.keys(pkg.prices).length, availability: 'https://schema.org/InStock' } }),
           },
           breadcrumbJsonLd([
             { name: 'Home', path: '/' },
@@ -151,11 +159,20 @@ export default async function ServicePage({ params }: Props) {
             {pkg.name} <span>in Seattle, WA</span>
           </h1>
           <p className={styles.lead}>
-            {pkg.description} From <strong>${from}</strong> · {durationText(pkg)} · done at your home or office.
+            {pkg.description} {pkg.quoteOnly ? <>Free custom quote</> : <>From <strong>${from}</strong></>} · {durationText(pkg)} · done at your home or office.
           </p>
           <div className={styles.ctaRow}>
-            <BookNowButton className={styles.btnPrimary} packageSlug={pkg.slug} source={`service_${pkg.slug}`}>Book {pkg.name}</BookNowButton>
-            <ChatButton className={styles.btnSecondary}>Ask a question</ChatButton>
+            {pkg.quoteOnly ? (
+              <>
+                <ChatButton className={styles.btnPrimary}>Get a free quote</ChatButton>
+                <BookNowButton className={styles.btnSecondary} source={`service_${pkg.slug}_other`}>Book another service</BookNowButton>
+              </>
+            ) : (
+              <>
+                <BookNowButton className={styles.btnPrimary} packageSlug={pkg.slug} source={`service_${pkg.slug}`}>Book {pkg.name}</BookNowButton>
+                <ChatButton className={styles.btnSecondary}>Ask a question</ChatButton>
+              </>
+            )}
           </div>
           <ul className={styles.trust}>
             <li><Droplets size={16} /> Own water &amp; power</li>
@@ -174,7 +191,16 @@ export default async function ServicePage({ params }: Props) {
       <div className={styles.sectionAlt}>
         <section className={styles.section} aria-labelledby="price">
           <h2 id="price" className={styles.h2}>{pkg.name} price in Seattle</h2>
-          <p className={styles.sub}>Flat pricing by vehicle size — no travel fee anywhere in our service area.</p>
+          {pkg.quoteOnly ? (
+            <>
+              <p className={styles.sub}>
+                Every vehicle is different, so we quote {kw.primary} individually based on size and paint condition. Send a couple of photos in the chat and get your exact price — usually within minutes, no obligation.
+              </p>
+              <ChatButton className={styles.btnPrimary}>Get my free quote</ChatButton>
+            </>
+          ) : (
+            <p className={styles.sub}>Flat pricing by vehicle size — no travel fee anywhere in our service area.</p>
+          )}
           <div className={styles.priceGrid}>
             {catalog.vehicleSizes.filter((z) => pkg.prices[z.slug] !== undefined).map((z) => (
               <article key={z.slug} className={styles.priceCard}>
@@ -237,7 +263,7 @@ export default async function ServicePage({ params }: Props) {
           <h2 id="other" className={styles.h2}>Other detailing packages</h2>
           <ul className={styles.nearby}>
             {others.map((o) => (
-              <li key={o.slug}><Link href={`/services/${o.slug}`}>{o.name} — from ${minPrice(o)}</Link></li>
+              <li key={o.slug}><Link href={`/services/${o.slug}`}>{o.name} — {o.quoteOnly ? 'free quote' : `from $${minPrice(o)}`}</Link></li>
             ))}
             <li><Link href="/services">Compare all packages →</Link></li>
           </ul>
@@ -247,7 +273,7 @@ export default async function ServicePage({ params }: Props) {
       <div className={styles.sectionAlt}>
         <section className={styles.section} id="book" aria-label={`Book ${pkg.name}`}>
           <div className={styles.bookingWrap}>
-            <FastBooking catalog={catalog} initialPackage={pkg.slug} variant="inline" />
+            <FastBooking catalog={catalog} initialPackage={pkg.quoteOnly ? '' : pkg.slug} variant="inline" />
           </div>
         </section>
       </div>

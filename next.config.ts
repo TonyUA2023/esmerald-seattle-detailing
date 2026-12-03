@@ -10,6 +10,15 @@ const nextConfig: NextConfig = {
   },
   // mysql2 is a Node-only driver; keep it out of the bundler.
   serverExternalPackages: ["mysql2"],
+  // Old package URLs → their current equivalents (keeps links and rankings)
+  async redirects() {
+    return [
+      { source: "/services/signature-interior-detail", destination: "/services/premium-interior-detail", permanent: true },
+      { source: "/services/signature-exterior-detail", destination: "/services/premium-exterior-detail", permanent: true },
+      { source: "/fleet-results", destination: "/gallery", permanent: true },
+      { source: "/contact", destination: "/book", permanent: true },
+    ];
+  },
   async headers() {
     return [
       {

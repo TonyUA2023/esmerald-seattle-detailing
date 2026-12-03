@@ -1,78 +1,244 @@
 [
   {
-    "id": "premium-full-detail",
-    "name": "Premium Full Detail",
-    "featured": true,
-    "description": "Our premier, all-inclusive restoration package. Combining paint purification, gloss-enhancement, and hot-steam interior sanitation to reset your vehicle to showroom-grade perfection.",
+    "id": "signature-full-detail",
+    "name": "Signature Full Detail",
+    "category": "full",
+    "featured": false,
+    "description": "Our everyday full detail to keep a well-kept car looking sharp: a careful hand wash outside plus a thorough vacuum and wipe-down inside. Ideal on a bi-weekly or monthly schedule.",
     "features": {
       "exterior": [
-        "Scratch-free safe hand wash & micro-dry",
-        "Full clay bar paint decontamination & iron removal",
-        "High-gloss Carnauba wax & polymer sealant shield",
-        "Deep wheel decontamination & tire conditioning",
-        "Engine bay detailing & protective dressing",
-        "Hot steam detailing of door & trunk jambs"
+        "Foam pre-soak and scratch-safe hand wash",
+        "Wheel faces and tires cleaned, tires dressed",
+        "Hand dry with plush microfiber towels",
+        "Exterior glass cleaned streak-free"
       ],
       "interior": [
-        "Deep cabin hot steam disinfection & sanitizing",
-        "Full carpet, mat & upholstery shampoo extraction",
-        "Premium leather restoration & UV protectant shield",
-        "Meticulous cleaning of console, dash & air vents",
-        "Streak-free interior & exterior glass clarity",
-        "High-performance odor neutralizing treatment"
+        "Full vacuum: carpets, seats, mats and trunk",
+        "Dash, console and door panels wiped down",
+        "Interior glass and mirrors cleaned",
+        "Door jambs wiped"
       ]
     },
-    "prices": {
-      "sedan": 300,
-      "midSizeSuv": 330,
-      "truckVan": 360
-    },
-    "duration": "5 - 7 Hours",
-    "image": "/imagenes/18.png",
-    "tag": "Featured / Full Restoration"
+    "prices": { "sedan": 175, "midSizeSuv": 195, "truckVan": 235 },
+    "duration": "2 - 3 Hours",
+    "image": "/work_1.png",
+    "tag": "Maintenance · every 2–4 weeks"
   },
   {
-    "id": "signature-interior-detail",
-    "name": "Signature Interior Detail",
+    "id": "advanced-full-detail",
+    "name": "Advanced Full Detail",
+    "category": "full",
     "featured": false,
-    "description": "Complete cabin renewal. Focuses on deep extraction, heavy stain removal, steam sterilization of contact points, and UV surface protection for a clean, odor-free cockpit.",
-    "features": [
-      "Deep hot-steam sterilization of all contact points",
-      "Full carpet, fabric seat & floor mat hot extraction",
-      "Meticulous leather cleaning & pH-balanced conditioning",
-      "Detailed scrub of dashboard, console & door panels",
-      "Thorough interior glass deep cleaning",
-      "Sanitizing odor neutralizer & freshness treatment"
-    ],
-    "prices": {
-      "sedan": 220,
-      "midSizeSuv": 240,
-      "truckVan": 265
+    "description": "A deeper reset inside and out: hot-steam cleaning of the cabin, a hand-applied carnauba wax and a full wheel decontamination. Recommended every one to two months.",
+    "features": {
+      "exterior": [
+        "Everything in the Signature Full Detail",
+        "Iron-fallout wheel decontamination",
+        "Hand-applied carnauba wax for gloss and water beading",
+        "Plastic trim cleaned and dressed"
+      ],
+      "interior": [
+        "Hot-steam cleaning of seats, vents and cup holders",
+        "Spot treatment of light stains",
+        "Leather and vinyl wiped and protected",
+        "Odor-neutralizing finish"
+      ]
     },
+    "prices": { "sedan": 220, "midSizeSuv": 240, "truckVan": 280 },
     "duration": "3 - 4 Hours",
-    "image": "/imagenes/31.png",
-    "tag": "Popular / Interior Focus"
+    "image": "/work_2.png",
+    "tag": "Deep clean · every 1–2 months"
   },
   {
-    "id": "signature-exterior-detail",
-    "name": "Signature Exterior Detail",
-    "featured": false,
-    "description": "Professional exterior restoration. Safe hand wash, complete paint decontamination, and premium wax coating to maximize depth, shine, and shield against environmental damage.",
-    "features": [
-      "Scratch-free safe two-bucket hand wash",
-      "Chemical iron spot & physical clay bar decontamination",
-      "Premium Carnauba wax & high-gloss sealant glaze",
-      "Precision rim deep cleaning & satin tire dressing",
-      "Steam cleaning of all door & trunk jambs",
-      "Streak-free exterior window & glass polishing"
-    ],
-    "prices": {
-      "sedan": 120,
-      "midSizeSuv": 150,
-      "truckVan": 180
+    "id": "premium-full-detail",
+    "name": "Premium Full Detail",
+    "category": "full",
+    "featured": true,
+    "description": "Our most requested package: a complete inside-and-out restoration with upholstery shampoo, leather protection, engine bay cleaning and UV protection on every surface.",
+    "features": {
+      "exterior": [
+        "Foam hand wash and clay bar paint decontamination",
+        "Paint sealant for months of protection",
+        "Engine bay cleaned and dressed",
+        "Wheels, wheel wells and tires deep cleaned"
+      ],
+      "interior": [
+        "Shampoo and hot-water extraction of carpets, mats and cloth seats",
+        "Leather cleaned, conditioned and UV-protected",
+        "Headliner spot cleaning",
+        "UV protectant on dash, door panels and trim"
+      ]
     },
+    "prices": { "sedan": 300, "midSizeSuv": 320, "truckVan": 360 },
+    "duration": "4 - 5 Hours",
+    "image": "/imagenes/18.png",
+    "tag": "Most popular · full restoration"
+  },
+  {
+    "id": "polish-and-premium",
+    "name": "Polish & Premium",
+    "category": "full",
+    "featured": false,
+    "description": "The highest level of detailing we offer: everything in the Premium Full Detail plus a one-step machine polish that removes light swirls and brings back deep gloss, with chrome polished by hand.",
+    "features": {
+      "exterior": [
+        "Everything in the Premium Full Detail",
+        "One-step machine polish to reduce swirls and haze",
+        "Chrome, exhaust tips and badges polished",
+        "Sealant applied over the freshly polished paint"
+      ],
+      "interior": [
+        "Complete Premium interior restoration",
+        "Final walk-around inspection with you on site"
+      ]
+    },
+    "prices": { "sedan": 440, "midSizeSuv": 460, "truckVan": 500 },
+    "duration": "6 - 8 Hours",
+    "image": "/imagenes/12.png",
+    "tag": "Top tier · paint enhancement"
+  },
+  {
+    "id": "basic-exterior-detail",
+    "name": "Basic Exterior Detail",
+    "category": "exterior",
+    "featured": false,
+    "description": "A fast, scratch-safe exterior refresh: thick foam bath, careful hand wash, deep-cleaned wheels and a spray sealant for instant gloss.",
+    "features": [
+      "Thick foam bath to lift dirt before any contact",
+      "Scratch-safe hand wash and microfiber dry",
+      "Wheel barrels and faces deep cleaned",
+      "Tires dressed",
+      "Spray gloss sealant for shine and water beading"
+    ],
+    "prices": { "sedan": 150, "midSizeSuv": 170, "truckVan": 210 },
+    "duration": "1 - 1.5 Hours",
+    "image": "/service_wash.png",
+    "tag": "Essential exterior"
+  },
+  {
+    "id": "premium-exterior-detail",
+    "name": "Premium Exterior Detail",
+    "category": "exterior",
+    "featured": false,
+    "description": "Deep gloss for your paint: clay bar decontamination, a hand-applied carnauba wax and restored trim so the whole car looks new again.",
+    "features": [
+      "Foam bath and scratch-safe hand wash",
+      "Clay bar decontamination for glass-smooth paint",
+      "Hand-applied carnauba wax",
+      "Exhaust tips polished",
+      "Faded plastic trim restored",
+      "Door and trunk jambs cleaned"
+    ],
+    "prices": { "sedan": 210, "midSizeSuv": 230, "truckVan": 270 },
     "duration": "2 - 3 Hours",
     "image": "/imagenes/34.png",
-    "tag": "Exterior Protection"
+    "tag": "Deep gloss exterior"
+  },
+  {
+    "id": "ceramic-maintenance-wash",
+    "name": "Ceramic Maintenance Wash",
+    "category": "exterior",
+    "featured": false,
+    "description": "Made for cars that already have a ceramic coating: a coating-safe wash that keeps it performing, plus an SiO2 booster that restores the water beading.",
+    "features": [
+      "Coating-safe, pH-neutral foam bath",
+      "Gentle hand wash and dry",
+      "SiO2 booster sealant to refresh the hydrophobic effect",
+      "Wheel decontamination",
+      "Hydrophobic glass treatment"
+    ],
+    "prices": { "sedan": 190, "midSizeSuv": 210, "truckVan": 250 },
+    "duration": "2 - 3 Hours",
+    "image": "/service_ceramic.png",
+    "tag": "Coating care"
+  },
+  {
+    "id": "basic-interior-detail",
+    "name": "Basic Interior Detail",
+    "category": "interior",
+    "featured": false,
+    "description": "A clean, fresh cabin in under two hours: full vacuum, dust-free dash and vents, wiped door panels and streak-free glass.",
+    "features": [
+      "Full cabin vacuum including the trunk",
+      "Dashboard, console and vents dusted and wiped",
+      "Door panels and jambs wiped down",
+      "Interior glass cleaned streak-free",
+      "Floor mats cleaned"
+    ],
+    "prices": { "sedan": 150, "midSizeSuv": 170, "truckVan": 210 },
+    "duration": "1.5 - 2 Hours",
+    "image": "/service_interior.png",
+    "tag": "Essential interior"
+  },
+  {
+    "id": "premium-interior-detail",
+    "name": "Premium Interior Detail",
+    "category": "interior",
+    "featured": false,
+    "description": "A deep sanitizing interior detail: 210°F steam on every high-touch surface, shampoo extraction of seats and carpets, and conditioned, UV-protected leather.",
+    "features": [
+      "210°F steam sanitization of high-touch surfaces",
+      "Shampoo and hot-water extraction of upholstery and carpets",
+      "Leather cleaned and conditioned",
+      "UV protection on dash and trim",
+      "Odor-neutralizing treatment"
+    ],
+    "prices": { "sedan": 220, "midSizeSuv": 240, "truckVan": 280 },
+    "duration": "3 - 4 Hours",
+    "image": "/imagenes/31.png",
+    "tag": "Deep sanitize"
+  },
+  {
+    "id": "deep-interior-lab",
+    "name": "Deep Interior Lab",
+    "category": "interior",
+    "featured": false,
+    "description": "Our most intensive interior service for heavily soiled cabins, pet odors and stubborn stains: multi-pass extraction, ozone odor elimination and a ceramic protectant for leather.",
+    "features": [
+      "Multi-pass stain extraction on seats and carpets",
+      "Ozone treatment for smoke, pet and food odors",
+      "Steam sanitization of every touch point",
+      "Leather cleaned and protected with a ceramic leather coating",
+      "Vents, seams and seat rails detailed with brushes"
+    ],
+    "prices": { "sedan": 290, "midSizeSuv": 310, "truckVan": 350 },
+    "duration": "4 - 5 Hours",
+    "image": "/imagenes/24.png",
+    "tag": "Ultimate interior"
+  },
+  {
+    "id": "ceramic-coating",
+    "name": "Ceramic Coating",
+    "category": "specialty",
+    "featured": false,
+    "description": "Long-term paint protection: after a full wash, decontamination and paint prep, we apply a 9H ceramic coating that repels water, dirt and UV for years and makes every future wash easier. We confirm a covered spot (garage or carport) when we quote.",
+    "features": [
+      "Hand wash plus chemical and clay bar decontamination",
+      "Paint prep wipe so the coating bonds properly",
+      "Professional 9H ceramic coating on the paint",
+      "Optional coating for wheels and glass",
+      "Cure instructions and a maintenance plan"
+    ],
+    "prices": {},
+    "duration": "4 - 8 Hours",
+    "image": "/service_ceramic.png",
+    "tag": "9H protection · custom quote"
+  },
+  {
+    "id": "paint-correction",
+    "name": "Paint Correction",
+    "category": "specialty",
+    "featured": false,
+    "description": "Multi-stage machine polishing that removes swirl marks, light scratches and oxidation to restore clarity and depth — the ideal base before a ceramic coating.",
+    "features": [
+      "Paint inspection and test spot",
+      "Multi-stage compound and polish",
+      "Swirl, haze and light scratch removal",
+      "Gloss enhancement and protection"
+    ],
+    "prices": {},
+    "duration": "4 - 6 Hours",
+    "image": "/imagenes/23.png",
+    "tag": "Restoration · custom quote"
   }
 ]

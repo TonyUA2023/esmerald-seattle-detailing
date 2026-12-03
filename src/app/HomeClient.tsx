@@ -11,7 +11,7 @@ import { locations } from '@/data/locations';
 import { openChat } from '@/lib/ui-events';
 import styles from './page.module.css';
 import dynamic from 'next/dynamic';
-import { minPrice, type Catalog } from '@/lib/catalog-types';
+import { bookablePackages, flattenFeatures, type Catalog, catalogFromPrice } from '@/lib/catalog-types';
 
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
@@ -34,7 +34,14 @@ const GOOGLE_REVIEWS_URL = process.env.NEXT_PUBLIC_GOOGLE_BUSINESS_URL || '';
 
 export default function HomeClient({ catalog, children }: { catalog: Catalog; children?: React.ReactNode }) {
   const sizes = catalog.vehicleSizes;
-  const fromPrice = catalog.packages.length ? Math.min(...catalog.packages.map(minPrice)) : null;
+  const fromPrice = catalogFromPrice(catalog);
+  const bookable = bookablePackages(catalog);
+  const featured = bookable.find((p) => p.featured) ?? bookable[0];
+  // Home shows a short selection; the full menu lives on /services
+  const HOME_PICKS = ['premium-interior-detail', 'premium-exterior-detail', 'polish-and-premium', 'signature-full-detail'];
+  const rest = bookable.filter((p) => p.slug !== featured?.slug);
+  const picked = HOME_PICKS.map((slug) => rest.find((p) => p.slug === slug)).filter((p): p is NonNullable<typeof p> => Boolean(p));
+  const others = (picked.length ? picked : rest).slice(0, 4);
   const priceOf = (pkgSlug: string, sizeSlug: string) => catalog.packages.find((p) => p.slug === pkgSlug)?.prices[sizeSlug];
   const renderPriceRows = (pkgSlug: string) => (
     <div className={styles.cardPricingList}>
@@ -257,7 +264,7 @@ export default function HomeClient({ catalog, children }: { catalog: Catalog; ch
         <div className={styles.signatureFullContainer}>
           <div className={styles.signatureFullHeader}>
             <span className={styles.sectionTag}>Flagship Service</span>
-            <h2 className={styles.signatureFullTitle}><Link href="/services/premium-full-detail">Premium Full Detail</Link></h2>
+            <h2 className={styles.signatureFullTitle}><Link href={`/services/${featured?.slug ?? ''}`}>{featured?.name ?? 'Premium Full Detail'}</Link></h2>
             <p className={styles.signatureFullSubtitle}>
               Our most requested package: a complete inside-and-out mobile detail for cars, SUVs and trucks — paint decontamination, wax protection and a steam-cleaned interior, done in your driveway.
             </p>
@@ -294,7 +301,7 @@ export default function HomeClient({ catalog, children }: { catalog: Catalog; ch
                 <div className={styles.sigPriceDisplay}>
                   <span className={styles.sigPriceLabel}>Investment:</span>
                   <span className={styles.sigPriceValue}>
-                    {priceOf('premium-full-detail', fullDetailSize) !== undefined ? `$${priceOf('premium-full-detail', fullDetailSize)}` : 'See prices'}
+                    {featured && priceOf(featured.slug, fullDetailSize) !== undefined ? `$${priceOf(featured.slug, fullDetailSize)}` : 'See prices'}
                   </span>
                 </div>
               </div>
@@ -309,12 +316,9 @@ export default function HomeClient({ catalog, children }: { catalog: Catalog; ch
                     <h4>Exterior Decontamination & Seal</h4>
                   </div>
                   <ul className={styles.sigFeatureList}>
-                    <li><Check size={14} /> Meticulous hand wash & dry</li>
-                    <li><Check size={14} /> Clay bar paint decontamination</li>
-                    <li><Check size={14} /> Iron particles chemical removal</li>
-                    <li><Check size={14} /> Rims, tire deep clean & dressing</li>
-                    <li><Check size={14} /> 6-month synthetic sealant shield</li>
-                    <li><Check size={14} /> Door & trunk jamb steam wipe</li>
+                    {(featured && !Array.isArray(featured.features) ? featured.features.exterior : flattenFeatures(featured?.features ?? []).slice(0, 5)).map((f) => (
+                      <li key={f}><Check size={14} /> {f}</li>
+                    ))}
                   </ul>
                 </div>
 
@@ -325,19 +329,16 @@ export default function HomeClient({ catalog, children }: { catalog: Catalog; ch
                     <h4>Interior Sanitation & Refresh</h4>
                   </div>
                   <ul className={styles.sigFeatureList}>
-                    <li><Check size={14} /> Hot steam cabin disinfection</li>
-                    <li><Check size={14} /> Carpet & seat deep extraction</li>
-                    <li><Check size={14} /> Premium leather treatment</li>
-                    <li><Check size={14} /> Dash, console & door deep clean</li>
-                    <li><Check size={14} /> Glass cleaning inside & out</li>
-                    <li><Check size={14} /> Odor neutralizer treatment</li>
+                    {(featured && !Array.isArray(featured.features) ? featured.features.interior : flattenFeatures(featured?.features ?? []).slice(5)).map((f) => (
+                      <li key={f}><Check size={14} /> {f}</li>
+                    ))}
                   </ul>
                 </div>
               </div>
 
               <div className={styles.sigDetailCtaGroup}>
-                <button onClick={() => openBooking('premium-full-detail', fullDetailSize)} className={styles.sigDetailBtnPrimary}>
-                  Book Premium Full Detail
+                <button onClick={() => openBooking(featured?.slug ?? '', fullDetailSize)} className={styles.sigDetailBtnPrimary}>
+                  Book {featured?.name ?? 'Now'}
                 </button>
               </div>
             </div>
@@ -349,89 +350,54 @@ export default function HomeClient({ catalog, children }: { catalog: Catalog; ch
       <section className={styles.additionalPackagesSection}>
         <div className={styles.additionalPackagesContainer}>
           <div className={styles.additionalHeader}>
-            <span className={styles.sectionTag}>Other Packages</span>
-            <h2 className={styles.additionalTitle}>Need a Specific Focus?</h2>
-            <p className={styles.additionalSubtitle}>Choose a tailored package targeting either your exterior paint shine or interior cabin comfort.</p>
+            <span className={styles.sectionTag}>All Packages</span>
+            <h2 className={styles.additionalTitle}>Full, Exterior &amp; Interior Detailing</h2>
+            <p className={styles.additionalSubtitle}>From a quick maintenance detail to a full restoration — flat prices by vehicle size, done at your home or office.</p>
           </div>
 
           <div className={styles.additionalPackagesGrid}>
-            {/* Package 1: Signature Interior Detail */}
-            <div className={styles.additionalCard}>
-              <div className={styles.additionalCardImageWrapper}>
-                <Image
-                  src="/imagenes/31.png"
-                  alt="Signature Interior Detail"
-                  fill
-                  style={{ objectFit: 'cover' }}
-                  sizes="(max-width: 768px) 80vw, (max-width: 1200px) 50vw, 500px"
-                />
-              </div>
-              <div className={styles.additionalCardBody}>
-                <div className={styles.additionalCardHeader}>
-                  <div>
-                    <span className={styles.additionalCardTag}>Popular / Interior Focus</span>
-                    <h3><Link href="/services/signature-interior-detail">Signature Interior Detail</Link></h3>
+            {others.map((pkg) => (
+              <div key={pkg.slug} className={styles.additionalCard}>
+                <div className={styles.additionalCardImageWrapper}>
+                  <Image
+                    src={pkg.image || '/hero_bg_new.png'}
+                    alt={`${pkg.name} — mobile car detailing in Seattle`}
+                    fill
+                    style={{ objectFit: 'cover' }}
+                    sizes="(max-width: 768px) 80vw, (max-width: 1200px) 50vw, 500px"
+                  />
+                </div>
+                <div className={styles.additionalCardBody}>
+                  <div className={styles.additionalCardHeader}>
+                    <div>
+                      {pkg.tag && <span className={styles.additionalCardTag}>{pkg.tag}</span>}
+                      <h3><Link href={`/services/${pkg.slug}`}>{pkg.name}</Link></h3>
+                    </div>
+                  </div>
+                  <p className={styles.additionalCardDesc}>{pkg.description}</p>
+
+                  {renderPriceRows(pkg.slug)}
+
+                  <div className={styles.additionalCardFooter}>
+                    <ul className={styles.addCardList}>
+                      {flattenFeatures(pkg.features).slice(0, 3).map((f) => (
+                        <li key={f}><Check size={14} /> {f}</li>
+                      ))}
+                    </ul>
+                    <button onClick={() => openBooking(pkg.slug)} className={styles.additionalCardBtn}>
+                      Book {pkg.name}
+                    </button>
                   </div>
                 </div>
-                <p className={styles.additionalCardDesc}>
-                  Complete cabin renewal. Focuses on deep extraction, heavy stain removal, steam sterilization of all contact points, and UV surface protection for a clean, odor-free cockpit.
-                </p>
-
-                {/* Size-based pricing list */}
-                {renderPriceRows('signature-interior-detail')}
-
-                <div className={styles.additionalCardFooter}>
-                  <ul className={styles.addCardList}>
-                    <li><Check size={14} /> Steam carpet & seat disinfection</li>
-                    <li><Check size={14} /> Rich leather seat nourishment & conditioning</li>
-                    <li><Check size={14} /> Complete interior odor removal & UV shield</li>
-                  </ul>
-                  <button onClick={() => openBooking('signature-interior-detail')} className={styles.additionalCardBtn}>
-                    Book Interior Detail
-                  </button>
-                </div>
               </div>
-            </div>
-
-            {/* Package 2: Signature Exterior Detail */}
-            <div className={styles.additionalCard}>
-              <div className={styles.additionalCardImageWrapper}>
-                <Image
-                  src="/imagenes/23.png"
-                  alt="Signature Exterior Detail"
-                  fill
-                  style={{ objectFit: 'cover' }}
-                  sizes="(max-width: 768px) 80vw, (max-width: 1200px) 50vw, 500px"
-                />
-              </div>
-              <div className={styles.additionalCardBody}>
-                <div className={styles.additionalCardHeader}>
-                  <div>
-                    <span className={styles.additionalCardTag}>Paint Protection / Exterior Focus</span>
-                    <h3><Link href="/services/signature-exterior-detail">Signature Exterior Detail</Link></h3>
-                  </div>
-                </div>
-                <p className={styles.additionalCardDesc}>
-                  Professional exterior restoration. Safe hand wash, complete physical and chemical paint decontamination, and premium wax coating to maximize depth, shine, and shield against environmental damage.
-                </p>
-
-                {/* Size-based pricing list */}
-                {renderPriceRows('signature-exterior-detail')}
-
-                <div className={styles.additionalCardFooter}>
-                  <ul className={styles.addCardList}>
-                    <li><Check size={14} /> Clay bar & chemical decontamination</li>
-                    <li><Check size={14} /> High-gloss Carnauba wax protection</li>
-                    <li><Check size={14} /> Precision rim deep cleaning & tire dressing</li>
-                  </ul>
-                  <button onClick={() => openBooking('signature-exterior-detail')} className={styles.additionalCardBtn}>
-                    Book Exterior Detail
-                  </button>
-                </div>
-              </div>
-            </div>
+            ))}
           </div>
           <span className={styles.swipeHint} style={{ marginTop: '1.5rem' }}>← Swipe to view other packages →</span>
+          <div style={{ textAlign: 'center', marginTop: '2rem' }}>
+            <Link href="/services" className={styles.additionalCardBtn} style={{ display: 'inline-block', width: 'auto', padding: '0.9rem 2rem' }}>
+              See all {bookable.length} packages &amp; prices
+            </Link>
+          </div>
         </div>
 
         {/* Ceramic Upgrade Banner */}
@@ -441,11 +407,11 @@ export default function HomeClient({ catalog, children }: { catalog: Catalog; ch
               <Shield size={28} />
             </div>
             <div className={styles.ceramicBannerText}>
-              <h3>Ceramic Coating Upgrades</h3>
-              <p>Add multi-year ceramic protection to any package for unmatched gloss and hydrophobicity.</p>
+              <h3><Link href="/services/ceramic-coating">Ceramic Coating</Link> &amp; <Link href="/services/paint-correction">Paint Correction</Link></h3>
+              <p>9H ceramic protection and multi-stage machine polishing to remove swirls — priced per vehicle. Send a photo and get a free quote in minutes.</p>
             </div>
-            <button onClick={() => openBooking()} className={styles.ceramicBannerBtn}>
-              Book Now
+            <button onClick={openChat} className={styles.ceramicBannerBtn}>
+              Get a Free Quote
             </button>
           </div>
         </div>
@@ -456,7 +422,7 @@ export default function HomeClient({ catalog, children }: { catalog: Catalog; ch
         <div className={styles.addonsContainer}>
           <div className={styles.addonsHeader}>
             <span className={styles.sectionTag}>À La Carte Options</span>
-            <h2 className={styles.addonsTitle}>Ad Ons Carte</h2>
+            <h2 className={styles.addonsTitle}>Add-Ons &amp; Extras</h2>
             <p className={styles.addonsSubtitle}>Personalize your detailing package with specialized à la carte additions.</p>
           </div>
 
