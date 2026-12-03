@@ -1,0 +1,43 @@
+# Optional: run the site + MySQL together (e.g. on a VPS).
+#   cp .env.example .env   # fill AUTH_SECRET, ADMIN_*, BREVO_API_KEY, GOOGLE_* …
+#   docker compose up -d --build
+# If your platform (Coolify, Railway, Render, Fly…) builds from the Dockerfile and
+# you use a managed MySQL, you don't need this file.
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: esmerald
+      MYSQL_USER: esmerald
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in .env}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-https://esmeraldseattledetail.com}
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: mysql://esmerald:${MYSQL_PASSWORD}@db:3306/esmerald
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db_data:

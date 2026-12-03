@@ -40,7 +40,30 @@ Sitio web (Next.js 16) + sistema de gestión interno con MySQL.
    ```
    Sitio: http://localhost:3000 · Panel: http://localhost:3000/admin
 
-En producción define las mismas variables en tu hosting y ejecuta `npm run db:setup` una vez contra la base de producción.
+## Despliegue con Docker (producción)
+
+El proyecto se despliega con el `Dockerfile` incluido (ya no se usa Nixpacks). En tu plataforma (Coolify, Railway, Render, Dokploy, un VPS…) elige **Dockerfile** como método de build y expón el puerto **3000**.
+
+- **Variables de entorno de ejecución** (en la plataforma): `DATABASE_URL`, `AUTH_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `BREVO_API_KEY`, `COMPANY_EMAIL`, `EMAIL_SENDER` y las `GOOGLE_*` de Calendar.
+- **Variables `NEXT_PUBLIC_*`**: se incrustan al construir, así que van como *build args* (por ejemplo `NEXT_PUBLIC_SITE_URL`, las URLs de redes sociales o `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`). Todas tienen valores por defecto seguros.
+- **Base de datos**: al arrancar, el contenedor ejecuta automáticamente `db:setup` (crea/actualiza tablas, carga el catálogo inicial y el usuario admin). Es idempotente; para desactivarlo usa `RUN_DB_SETUP=false`. Si la base no responde, el sitio arranca igual con el catálogo de respaldo.
+- **Salud**: `GET /api/health` (lo usa el `HEALTHCHECK` de la imagen) devuelve `{"status":"ok","database":"ok"}`.
+
+Construir y ejecutar a mano:
+
+```bash
+docker build -t esmerald-detailing --build-arg NEXT_PUBLIC_SITE_URL=https://esmeraldseattledetail.com .
+```
+
+```bash
+docker run -d -p 3000:3000 --env-file .env.production --name esmerald esmerald-detailing
+```
+
+Con MySQL incluido (VPS): completa `.env` (incluye `MYSQL_PASSWORD` y `MYSQL_ROOT_PASSWORD`) y ejecuta:
+
+```bash
+docker compose up -d --build
+```
 
 ### Google Calendar
 Usa una cuenta de servicio (sin pantallas de OAuth). Los pasos están en `.env.example`. Lo esencial: compartir el calendario del negocio con el correo de la cuenta de servicio con permiso **"Hacer cambios en eventos"**.

@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Self-contained server bundle (.next/standalone) used by the Dockerfile.
+  output: "standalone",
   poweredByHeader: false,
   images: {
     // Serve modern formats: smaller pages load faster, which helps SEO (Core Web Vitals).
