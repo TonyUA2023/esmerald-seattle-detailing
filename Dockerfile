@@ -83,6 +83,7 @@ COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 
 # Database setup (schema + seed + admin user), run on start by the entrypoint
 COPY --from=builder --chown=nextjs:nodejs /app/scripts/db-setup.mjs ./scripts/db-setup.mjs
+COPY --from=builder --chown=nextjs:nodejs /app/scripts/run-migration.mjs ./scripts/run-migration.mjs
 COPY --from=builder --chown=nextjs:nodejs /app/database ./database
 COPY --from=builder --chown=nextjs:nodejs /app/src/data ./src/data
 COPY --from=deps --chown=nextjs:nodejs /app/node_modules/mysql2 ./node_modules/mysql2

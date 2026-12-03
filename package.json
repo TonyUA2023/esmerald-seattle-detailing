@@ -10,7 +10,8 @@
     "db:setup": "node scripts/db-setup.mjs",
     "mock:email": "node scripts/mock-brevo.mjs",
     "test:e2e": "node scripts/e2e-booking.mjs",
-    "db:migration-sql": "node scripts/build-migration-sql.mjs"
+    "db:migration-sql": "node scripts/build-migration-sql.mjs",
+    "db:migrate": "node scripts/run-migration.mjs"
   },
   "dependencies": {
     "framer-motion": "^12.42.2",

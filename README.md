@@ -64,6 +64,14 @@ docker run -d -p 3000:3000 --env-file .env.production --name esmerald esmerald-d
 ### Migración manual (SQL)
 `database/migration.sql` crea todas las tablas e inserta el catálogo completo: 4 categorías, 3 tamaños de vehículo, 12 servicios con su precio por tamaño, extras y ajustes. Es idempotente (se puede ejecutar varias veces) y **reescribe los precios del catálogo** con los de `src/data/services.json`; no toca clientes ni citas.
 
+Desde la terminal de la app en Coolify (no necesita el cliente `mysql`, usa `DATABASE_URL`):
+
+```bash
+node scripts/run-migration.mjs
+```
+
+O desde un equipo con el cliente `mysql`:
+
 ```bash
 mysql -u esmerald_app -p esmerald_detailing < database/migration.sql
 ```
