@@ -41,6 +41,7 @@
 }
 .link:hover { text-decoration: underline; }
 .error { font-size: 0.78rem; color: var(--danger); }
+.hint { font-size: 0.75rem; color: var(--muted); }
 .errorBox { font-size: 0.85rem; color: var(--danger); background: #fef2f2; border-radius: 10px; padding: 10px 12px; }
 
 /* vehicle segmented control */

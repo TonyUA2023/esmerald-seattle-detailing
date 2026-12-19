@@ -38,8 +38,8 @@ export const publicBookingSchema = z.object({
   firstName: trimmed(100).min(1, 'First name is required.'),
   lastName: trimmed(100).optional().default(''),
   email: emailSchema,
-  /** optional: we work by email + chat, the phone only helps on the day of service */
-  phone: z.union([phoneSchema, z.literal('')]).optional().default(''),
+  /** required: the team calls/texts the customer on the day of service */
+  phone: z.string({ error: 'Your mobile number is required.' }).trim().min(1, 'Your mobile number is required.').pipe(phoneSchema),
   address: trimmed(255).min(5, 'Service address is required.'),
   /** optional: only used to warn people outside Washington */
   zip: z.union([z.string().trim().regex(/^\d{5}$/, 'Please enter a valid 5-digit ZIP code.'), z.literal('')]).optional().default(''),

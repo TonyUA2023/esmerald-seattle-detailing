@@ -200,7 +200,7 @@ export function companyNotificationEmail(a: EmailAppointment, headline: string, 
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;">
 <tr><td style="padding:4px 0;color:#6B7280;width:35%;">Customer</td><td style="padding:4px 0;font-weight:600;">${escapeHtml(a.customerName)}</td></tr>
 <tr><td style="padding:4px 0;color:#6B7280;">Email</td><td style="padding:4px 0;"><a href="mailto:${escapeHtml(a.customerEmail)}" style="color:#059669;">${escapeHtml(a.customerEmail)}</a></td></tr>
-<tr><td style="padding:4px 0;color:#6B7280;">Phone</td><td style="padding:4px 0;">${a.customerPhone ? `<a href="tel:${escapeHtml(a.customerPhone)}" style="color:#059669;">${escapeHtml(a.customerPhone)}</a>` : 'Not provided — contact by email/chat'}</td></tr>
+<tr><td style="padding:4px 0;color:#6B7280;">Phone</td><td style="padding:4px 0;">${a.customerPhone ? `<a href="tel:${escapeHtml(a.customerPhone)}" style="color:#059669;">${escapeHtml(a.customerPhone)}</a>` : '—'}</td></tr>
 <tr><td style="padding:4px 0;color:#6B7280;">Status</td><td style="padding:4px 0;font-weight:600;text-transform:capitalize;">${escapeHtml(a.status)}</td></tr>
 </table>
 ${summaryTable(a)}

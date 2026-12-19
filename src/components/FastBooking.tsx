@@ -213,7 +213,8 @@ export default function FastBooking({
     if (zip && !/^\d{5}$/.test(zip)) errs.zip = '5 digits, or leave empty.';
     else if (zipWarning) errs.zip = zipWarning;
     const digits = phone.replace(/\D/g, '');
-    if (phone.trim() && (digits.length < 7 || digits.length > 15)) errs.phone = 'Check the number or leave it empty.';
+    if (!phone.trim()) errs.phone = 'Enter your mobile number.';
+    else if (digits.length < 7 || digits.length > 15) errs.phone = 'Check your mobile number.';
     setErrors(errs);
     if (Object.keys(errs).length) return;
 
@@ -252,7 +253,10 @@ export default function FastBooking({
         return;
       }
       if (!res.ok) {
-        setErrors({ submit: data.error || 'We could not complete your booking. Please try again or chat with us.' });
+        const f = (data.fields ?? {}) as Record<string, string>;
+        const mapped = { fullName: f.firstName, email: f.email, phone: f.phone, street: f.address, zip: f.zip };
+        const fieldErrors = Object.fromEntries(Object.entries(mapped).filter(([, v]) => v)) as Record<string, string>;
+        setErrors(Object.keys(fieldErrors).length ? fieldErrors : { submit: data.error || 'We could not complete your booking. Please try again or chat with us.' });
         return;
       }
       writeStorage(CONTACT_KEY, { fullName: name, email: email.trim(), street: street.trim(), phone: phone.trim(), zip });
@@ -495,6 +499,25 @@ export default function FastBooking({
             <input id={`${uid}-email`} type="email" inputMode="email" className={`${styles.input} ${errors.email ? styles.invalid : ''}`} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
             {errors.email && <p className={styles.error}>{errors.email}</p>}
           </div>
+          <div className={styles.field}>
+            <label htmlFor={`${uid}-phone`} className={styles.label}>Mobile number</label>
+            <input
+              id={`${uid}-phone`}
+              type="tel"
+              inputMode="tel"
+              required
+              aria-required="true"
+              className={`${styles.input} ${errors.phone ? styles.invalid : ''}`}
+              autoComplete="tel"
+              placeholder="(206) 555-0123"
+              value={phone}
+              onChange={(e) => {
+                setPhone(e.target.value);
+                setErrors((er) => ({ ...er, phone: '' }));
+              }}
+            />
+            {errors.phone ? <p className={styles.error}>{errors.phone}</p> : <p className={styles.hint}>Only to reach you on the day of service.</p>}
+          </div>
           <div className={styles.cols}>
             <div className={styles.field}>
               <label htmlFor={`${uid}-street`} className={styles.label}>Address</label>
@@ -520,19 +543,12 @@ export default function FastBooking({
           {(errors.zip || zipWarning) && <p className={styles.error}>{errors.zip || zipWarning}</p>}
 
           {showMore ? (
-            <>
-              <div className={styles.field}>
-                <label htmlFor={`${uid}-phone`} className={styles.label}>Mobile <span className={styles.optional}>optional</span></label>
-                <input id={`${uid}-phone`} type="tel" inputMode="tel" className={`${styles.input} ${errors.phone ? styles.invalid : ''}`} autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
-                {errors.phone && <p className={styles.error}>{errors.phone}</p>}
-              </div>
-              <div className={styles.field}>
-                <label htmlFor={`${uid}-notes`} className={styles.label}>Notes <span className={styles.optional}>optional</span></label>
-                <textarea id={`${uid}-notes`} className={styles.input} rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Car model, gate code, pet hair…" maxLength={2000} />
-              </div>
-            </>
+            <div className={styles.field}>
+              <label htmlFor={`${uid}-notes`} className={styles.label}>Notes <span className={styles.optional}>optional</span></label>
+              <textarea id={`${uid}-notes`} className={styles.input} rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Car model, gate code, pet hair…" maxLength={2000} />
+            </div>
           ) : (
-            <button type="button" className={styles.link} onClick={() => setShowMore(true)}><Plus size={13} /> Add phone or notes</button>
+            <button type="button" className={styles.link} onClick={() => setShowMore(true)}><Plus size={13} /> Add notes</button>
           )}
 
           {errors.submit && <p className={styles.errorBox} role="alert">{errors.submit}</p>}

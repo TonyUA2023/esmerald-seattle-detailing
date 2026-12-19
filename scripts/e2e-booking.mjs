@@ -124,8 +124,11 @@ await check('5. Optional ZIP: a New York ZIP (10001) shows a clear warning', asy
 });
 
 // ------------------------------------------------------------------ 6. Details
-await check('6. Contact details (no phone, ZIP optional) and submit', async () => {
+await check('6. Mobile number is required; contact details and submit', async () => {
   await dialog.getByLabel(/^zip/i).fill('98004');
+  await dialog.getByRole('button', { name: /^book$/i }).click();
+  await dialog.getByText(/enter your mobile number/i).waitFor({ timeout: 3000 });
+  await dialog.getByLabel(/^mobile number/i).fill('(206) 555-0142');
   const file = await snap(page, 'step3-details');
   await dialog.getByRole('button', { name: /^book$/i }).click();
   await dialog.getByText(/we sent a link/i).waitFor({ timeout: 15000 });
@@ -211,6 +214,7 @@ await check('13. Mobile: full booking on /book page (iPhone, no ZIP)', async () 
   await mp.getByRole('button', { name: /^continue ·/i }).click();
   await mp.getByLabel(/^name/i).fill('Mobile Tester');
   await mp.getByLabel(/^email/i).fill(`m-${customerEmail}`);
+  await mp.getByLabel(/^mobile number/i).fill('425-555-0177');
   await mp.getByLabel(/^address/i).fill('16000 NE 85th St, Redmond');
   await mp.screenshot({ path: path.join(OUT, `${String(++shot).padStart(2, '0')}-mobile-step3.png`) });
   await mp.getByRole('button', { name: /^book$/i }).click();
@@ -222,15 +226,19 @@ await check('13. Mobile: full booking on /book page (iPhone, no ZIP)', async () 
 });
 
 // ------------------------------------------------------------------ 14. Double booking
-await check('14. The same time cannot be booked twice (server returns 409)', async () => {
+await check('14. Server requires a phone (400) and blocks double booking (409)', async () => {
   const res = await fetch(`${BASE}/api/availability?days=14&package=premium-full-detail`);
   const data = await res.json();
   const day = data.days.find((d) => d.slots.length);
-  const body = { firstName: 'A', email: 'a@example.com', address: '1 Pine St', zip: '98101', packageId: 'premium-full-detail', vehicleSize: 'sedan', date: day.date, time: day.slots[0] };
+  const body = { firstName: 'A', email: 'a@example.com', phone: '206-555-0100', address: '1 Pine St', zip: '98101', packageId: 'premium-full-detail', vehicleSize: 'sedan', date: day.date, time: day.slots[0] };
+  const { phone: _omit, ...noPhone } = body;
+  const r0 = await fetch(`${BASE}/api/booking`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(noPhone) });
+  const r0body = await r0.json();
+  assert(r0.status === 400 && r0body.fields?.phone, `booking without phone returned ${r0.status}`);
   const r1 = await fetch(`${BASE}/api/booking`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   const r2 = await fetch(`${BASE}/api/booking`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, email: 'b@example.com' }) });
   assert(r1.status === 200 && r2.status === 409, `got ${r1.status} then ${r2.status}`);
-  return { detail: `${day.date} ${day.slots[0]}: first 200, second 409` };
+  return { detail: `${day.date} ${day.slots[0]}: first 200, second 409; no phone → 400` };
 });
 
 await check('15. No JavaScript errors in the browser', async () => {
